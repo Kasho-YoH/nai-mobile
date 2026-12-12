@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="口袋画室">
+<meta name="theme-color" content="#131518">
+<title>NAI 口袋画室</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23131518'/%3E%3Cpath d='M18 46 30 16h4l12 30h-6l-2.600-7H26.600L24 46z' fill='%23e8b25c'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#131518;--panel:#1b1e23;--panel2:#23272e;--line:#2f343c;--text:#eceae4;--dim:#9aa0a8;
+  --acc:#e8b25c;--acc-ink:#221a0b;--bad:#e5705f;--ok:#7fc79a;--r:14px;
+  --tab:58px;--sab:env(safe-area-inset-bottom,0px);--sat:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif}
+body{overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+h1{font-size:19px;margin:0;font-weight:650;letter-spacing:.2px}
+h2{font-size:16px;margin:22px 0 8px}
+h3{font-size:14px;margin:16px 0 6px;color:var(--acc)}
+p{margin:8px 0}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+code{background:var(--panel2);padding:1px 6px;border-radius:6px;word-break:break-word}
+a{color:var(--acc)}
+
+header{position:sticky;top:0;z-index:5;background:rgba(19,21,24,.92);backdrop-filter:blur(10px);
+  padding:calc(10px + var(--sat)) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header .sub{margin-left:auto;font-size:12px;color:var(--dim);text-align:right}
+main{max-width:640px;margin:0 auto;padding:14px 14px calc(var(--tab) + var(--sab) + 96px)}
+.page{display:none}.page.on{display:block}
+
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;height:calc(var(--tab) + var(--sab));padding-bottom:var(--sab);
+  background:rgba(27,30,35,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--dim)}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--acc)}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:12px}
+label.l{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--dim);margin:0 2px 6px}
+label.l b{color:var(--text);font-weight:600}
+textarea,input[type=text],input[type=password],input[type=number],select{
+  width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;outline:none}
+textarea{resize:vertical;min-height:108px;line-height:1.5}
+textarea:focus,input:focus,select:focus{border-color:var(--acc)}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1;min-width:0}
+.mini{font-size:12px;color:var(--dim)}
+.btn{min-height:44px;padding:0 14px;border-radius:11px;background:var(--panel2);border:1px solid var(--line);font-size:14px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:transparent;font-weight:650}
+.btn.bad{color:var(--bad)}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px;border-radius:9px}
+.btn[disabled]{opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:13.5px;
+  display:inline-flex;align-items:center;gap:6px}
+.chip small{color:var(--dim);font-size:11px}
+.chip.on{background:rgba(232,178,92,.16);border-color:var(--acc);color:var(--acc)}
+.chip.on small{color:var(--acc);opacity:.8}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:40px;border-radius:8px;font-size:13px;color:var(--dim);line-height:1.2}
+.seg button.on{background:var(--acc);color:var(--acc-ink);font-weight:650}
+.seg button small{display:block;font-size:10.5px;opacity:.75}
+input[type=range]{width:100%;accent-color:var(--acc);height:30px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px}
+.sw input{appearance:none;width:46px;height:28px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);position:relative;flex:none;transition:.15s}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--dim);transition:.15s}
+.sw input:checked{background:var(--acc);border-color:var(--acc)}
+.sw input:checked::after{left:20px;background:var(--acc-ink)}
+details{border-top:1px solid var(--line);margin-top:10px;padding-top:4px}
+details>summary{list-style:none;padding:8px 2px;font-size:14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"＋";color:var(--dim)}
+details[open]>summary::after{content:"－"}
+.card>details:first-child{border-top:0;margin-top:0;padding-top:0}
+
+#gobar{position:fixed;left:0;right:0;bottom:calc(var(--tab) + var(--sab));z-index:9;padding:10px 14px;
+  background:linear-gradient(to top,var(--bg) 62%,transparent)}
+#gobar .in{max-width:612px;margin:0 auto;display:flex;gap:8px}
+#go{flex:1;min-height:52px;font-size:16px;border-radius:14px}
+#result{display:none}
+#result.on{display:block}
+#result img{width:100%;border-radius:12px;display:block;background:var(--panel2)}
+.ph{aspect-ratio:832/1216;max-height:56vh;margin:0 auto;border-radius:12px;background:var(--panel2);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:12px;color:var(--dim);font-size:13px}
+.spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{background:rgba(229,112,95,.12);border:1px solid rgba(229,112,95,.45);color:#f3b1a7;border-radius:11px;padding:10px 12px;font-size:13.5px;margin-bottom:12px;white-space:pre-wrap}
+.note{background:rgba(232,178,92,.09);border:1px solid rgba(232,178,92,.3);border-radius:11px;padding:10px 12px;font-size:13px;margin:10px 0}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+@media(min-width:520px){.grid{grid-template-columns:repeat(4,1fr)}}
+.grid button{aspect-ratio:3/4;border-radius:9px;overflow:hidden;background:var(--panel2)}
+.grid img{width:100%;height:100%;object-fit:cover;display:block}
+.empty{text-align:center;color:var(--dim);padding:48px 12px;font-size:14px}
+
+#viewer{position:fixed;inset:0;z-index:30;background:#0b0c0e;display:none;flex-direction:column}
+#viewer.on{display:flex}
+#viewer .top{padding:calc(8px + var(--sat)) 12px 8px;display:flex;justify-content:space-between;align-items:center}
+#viewer .body{flex:1;overflow:auto;padding:0 12px calc(16px + var(--sab))}
+#viewer img{width:100%;border-radius:10px;display:block}
+.kv{font-size:12.5px;color:var(--dim);margin-top:10px;word-break:break-word}
+.kv b{color:var(--text);font-weight:500}
+
+#toast{position:fixed;left:50%;bottom:calc(var(--tab) + var(--sab) + 84px);transform:translateX(-50%) translateY(10px);z-index:50;
+  background:#000c;border:1px solid var(--line);padding:9px 16px;border-radius:999px;font-size:13.5px;opacity:0;pointer-events:none;transition:.2s;max-width:88vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+
+.tagprev{position:sticky;top:calc(52px + var(--sat));z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:12px;
+  font-size:12.5px;max-height:84px;overflow:auto}
+.tagprev .mono{color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:500;white-space:nowrap}
+.guide li{margin:5px 0}.guide ul,.guide ol{padding-left:20px;margin:6px 0}
+.guide .card{padding:4px 14px}
+.guide details{border:0;margin:0;padding:0}
+.guide summary{font-size:15px;font-weight:600;padding:12px 0}
+pre{background:var(--panel2);border-radius:10px;padding:10px 12px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:8px 0}
+pre code{background:none;padding:0}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">生成</h1><div class="sub" id="hsub"></div></header>
+
+<main>
+<!-- ============ 生成 ============ -->
+<section class="page on" id="p-gen">
+  <div id="needtoken" class="note" style="display:none">还没有填 API Token。先去 <a href="#" data-go="set">设置</a> 填好，才能生成图片。第一次使用可以先看 <a href="#" data-go="guide">教程</a>。</div>
+  <div id="errbox" class="err" style="display:none"></div>
+
+  <div class="card" id="result">
+    <div id="resbody"></div>
+    <div class="kv" id="resinfo"></div>
+    <div class="acts" id="resacts" style="display:none">
+      <button class="btn" id="r-save">保存到手机</button>
+      <button class="btn" id="r-seed">锁定种子</button>
+      <button class="btn" id="r-view">查看大图</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="l"><b>提示词</b><span>想画什么（英文标签，逗号分隔）</span></label>
+    <textarea id="prompt" placeholder="例如：1girl, solo, silver hair, blue eyes, school uniform, smile, cherry blossoms, upper body" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="btn sm" data-go="tags">＋ 从中文标签库选</button>
+      <button class="btn sm" id="ex">示例</button>
+      <button class="btn sm" id="clr">清空</button>
+    </div>
+    <details id="negd">
+      <summary>不想要的内容（负面提示词）</summary>
+      <label class="l" style="margin-top:4px"><span>预设</span></label>
+      <select id="uc">
+        <option value="heavy">Heavy · 强力过滤（推荐）</option>
+        <option value="light">Light · 轻度过滤</option>
+        <option value="human">Human Focus · 人物优化</option>
+        <option value="none">不使用预设</option>
+      </select>
+      <label class="l" style="margin-top:10px"><span>额外追加（可留空）</span></label>
+      <textarea id="neg" style="min-height:64px" placeholder="例如：hat, glasses, extra fingers" autocapitalize="off" spellcheck="false"></textarea>
+    </details>
+  </div>
+
+  <div class="card">
+    <label class="l"><b>画幅</b><span class="mini">均为「普通」尺寸</span></label>
+    <div class="seg" id="size">
+      <button data-w="832" data-h="1216">竖图<small>832×1216</small></button>
+      <button data-w="1024" data-h="1024">方图<small>1024×1024</small></button>
+      <button data-w="1216" data-h="832">横图<small>1216×832</small></button>
+    </div>
+    <label class="l" style="margin-top:14px"><b>模型</b></label>
+    <select id="model">
+      <option value="nai-diffusion-5-full">V5 Full · 最新，内容最全</option>
+      <option value="nai-diffusion-5-curated">V5 Curated · 最新，更保守安全</option>
+      <option value="nai-diffusion-5-full-medium">V5 Full 中等消耗 · 更省额度（实验）</option>
+      <option value="nai-diffusion-4-5-full">V4.5 Full · 上一代</option>
+      <option value="nai-diffusion-4-5-curated">V4.5 Curated · 上一代</option>
+    </select>
+    <details>
+      <summary>高级参数（新手可以不动）</summary>
+      <label class="l" style="margin-top:6px"><span>步数 Steps</span><b id="stepsv"></b></label>
+      <input type="range" id="steps" min="10" max="28" step="1">
+      <label class="l"><span>提示词引导 Guidance</span><b id="scalev"></b></label>
+      <input type="range" id="scale" min="1" max="10" step="0.5">
+      <label class="l" style="margin-top:4px"><span>采样器 Sampler</span></label>
+      <select id="sampler">
+        <option value="k_euler_ancestral">Euler Ancestral（默认）</option>
+        <option value="k_dpmpp_2m">DPM++ 2M</option>
+        <option value="k_euler">Euler</option>
+        <option value="k_dpmpp_2s_ancestral">DPM++ 2S Ancestral</option>
+        <option value="k_dpmpp_sde">DPM++ SDE</option>
+      </select>
+      <label class="l" style="margin-top:10px"><span>种子 Seed（留空 = 每次随机）</span></label>
+      <div class="row"><input type="number" id="seed" inputmode="numeric" placeholder="随机"><button class="btn sm" id="seedclr" style="flex:none">随机</button></div>
+      <div class="sw" style="margin-top:8px"><span>自动追加质量标签<br><span class="mini">等同官网的 Add Quality Tags</span></span><input type="checkbox" id="quality"></div>
+    </details>
+  </div>
+  <p class="mini" id="costnote"></p>
+</section>
+
+<!-- ============ 标签库 ============ -->
+<section class="page" id="p-tags">
+  <div class="tagprev"><span class="mini">当前提示词：</span><span class="mono" id="tagprev">（空）</span></div>
+  <p class="mini">点一下加入提示词，再点一下移除。括号里是实际写入的英文标签。</p>
+  <div id="taglib"></div>
+</section>
+
+<!-- ============ 图库 ============ -->
+<section class="page" id="p-gal">
+  <div class="row" style="margin-bottom:12px">
+    <span class="mini" id="galcount" style="flex:2"></span>
+    <button class="btn sm bad" id="galclear">清空图库</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="galempty" style="display:none">还没有图片。<br>在这里生成的每一张图都会自动存进这个图库。</div>
+  <p class="mini" style="margin-top:14px">图库存在这台设备的浏览器里：换设备、清除浏览器数据或卸载浏览器都会丢失。喜欢的图请「保存到手机」。</p>
+</section>
+
+<!-- ============ 教程 ============ -->
+<section class="page guide" id="p-guide">
+  <div class="card"><details open><summary>1 · 两分钟看懂原理</summary>
+    <p>NovelAI 的画图功能背后是「扩散模型」。不需要懂数学，记住这个比喻就够了：</p>
+    <ul>
+      <li><b>从一张雪花噪点开始</b>，模型一步步把噪点「擦」成画面，每擦一次叫一<b>步（Step）</b>。</li>
+      <li><b>提示词（Prompt）</b>告诉它往哪个方向擦：画谁、穿什么、在哪、什么风格。</li>
+      <li><b>种子（Seed）</b>决定最初那张噪点长什么样。同样的提示词 + 同样的种子 + 同样的参数 = 同一张图；换种子 = 换一张。</li>
+      <li><b>引导强度（Guidance）</b>是「听话程度」：越高越贴提示词，太高会画面过硬、颜色发焦。</li>
+    </ul>
+    <p>所以画图其实是<b>抽卡</b>：同一段提示词多生成几张，挑喜欢的，再微调提示词。没有人一次就出满意的图。</p>
+  </details></div>
+
+  <div class="card"><details><summary>2 · 开始前要准备什么</summary>
+    <ul>
+      <li><b>账号</b>：在 novelai.net 注册并验证邮箱。新账号有 30 张图的免费试用（最大 1024×1024）。</li>
+      <li><b>订阅</b>：Tablet $10 / Scroll $15 / Opus $25（每月）。画图主要看 Opus。</li>
+      <li><b>Anlas</b>：画图用的点数。非 Opus 档每张图都会扣 Anlas。</li>
+      <li><b>Opus 的免费范围</b>：普通尺寸、28 步以内、一次一张、不用底图 → 不扣 Anlas。最新的 V5 模型另有一条「用量条」，像电池一样会持续回充（从空到满约 7–9 天）；V4.5 及更早的模型不受限制。</li>
+    </ul>
+    <div class="note">这个工具只提供「普通尺寸 + 最多 28 步 + 单张」，也就是 Opus 的免费范围，避免误扣点数。</div>
+  </details></div>
+
+  <div class="card"><details><summary>3 · 画出第一张图</summary>
+    <ol>
+      <li>在「生成」页的提示词里写：<code>1girl, solo, silver hair, blue eyes, school uniform, smile, cherry blossoms, upper body</code>（或点「示例」）。</li>
+      <li>画幅选「竖图」，其它不动，点「生成」。几秒到十几秒出图。</li>
+      <li>不满意就再点一次——提示词不变，种子会换，出来的是另一张。</li>
+      <li>遇到构图喜欢、但细节想改的图：点「锁定种子」，再小幅修改提示词（比如把 <code>smile</code> 换成 <code>crying</code>），就能在大体不变的前提下改细节。</li>
+      <li>想换一批：把种子改回「随机」。</li>
+    </ol>
+  </details></div>
+
+  <div class="card"><details><summary>4 · 提示词怎么写</summary>
+    <h3>基本形式：标签，用英文逗号隔开</h3>
+    <p>NovelAI 的模型是用<b>英文标签</b>（Danbooru 风格）训练的，所以最稳的写法不是句子，而是一串标签：</p>
+    <pre><code>1girl, solo, long hair, black hair, red eyes, kimono, holding umbrella, rain, night, city street, from side</code></pre>
+    <h3>推荐顺序</h3>
+    <ol>
+      <li><b>人数</b>：<code>1girl</code> <code>1boy</code> <code>2girls</code>；纯风景用 <code>no humans</code></li>
+      <li><b>角色 / 作品名</b>（如果是已有角色）</li>
+      <li><b>外貌</b>：发型、发色、瞳色、体型</li>
+      <li><b>服装与配饰</b></li>
+      <li><b>表情与动作</b></li>
+      <li><b>构图与视角</b>：<code>upper body</code> <code>full body</code> <code>from above</code> <code>close-up</code></li>
+      <li><b>场景与光线</b>：<code>sunset</code> <code>indoors</code> <code>backlighting</code></li>
+      <li><b>画风</b>：<code>watercolor (medium)</code> <code>sketch</code> <code>year 2014</code></li>
+    </ol>
+    <p>越重要的东西放越前面。</p>
+    <h3>质量标签</h3>
+    <p>官网默认会在你的提示词末尾偷偷加一段质量标签（V5 是 <code>very aesthetic, masterpiece, no text</code>）。本工具的「自动追加质量标签」开关做同样的事，保持打开即可。V5 还有复杂度标签：<code>high complexity</code> 适合普通好看的图，<code>low complexity</code> 适合扁平、简洁风格。</p>
+    <h3>强调与减弱</h3>
+    <table>
+      <tr><th>写法</th><th>效果</th></tr>
+      <tr><td><code>{rain}</code></td><td>加强，每层 ×1.05；<code>{{{rain}}}</code> 更强</td></tr>
+      <tr><td><code>[rain]</code></td><td>减弱，每层 ÷1.05</td></tr>
+      <tr><td><code>1.5::rain, night::</code></td><td>数字权重（V4 及以上），以 <code>::</code> 结尾</td></tr>
+      <tr><td><code>-1::hat::</code></td><td>负权重 = 精准去掉某样东西</td></tr>
+    </table>
+    <h3>负面提示词（Undesired Content）</h3>
+    <p>写「不想出现的东西」。官方预设（Heavy / Light）已经包含 <code>lowres, bad quality, jpeg artifacts…</code> 这类通用项，新手用 Heavy 就行，只在出现具体问题时追加，例如多出一顶帽子就加 <code>hat</code>。</p>
+    <h3>自然语言也可以</h3>
+    <p>V4.5、V5 能理解英文句子，适合描述标签说不清的关系，比如 <code>a girl handing a letter to a boy on a train platform</code>。常见做法是「标签为主，句子补充」。</p>
+    <h3>多个角色</h3>
+    <p>官网上每个角色有独立的提示词框（V5 最多 22 人），也可以用 <code>|</code> 分隔：基础提示词写人数和场景，每个角色只写 <code>girl, …</code> 或 <code>boy, …</code>。本工具暂时只支持单个提示词框，多人图建议到官网做。</p>
+  </details></div>
+
+  <div class="card"><details><summary>5 · 能用中文写提示词吗</summary>
+    <ul>
+      <li><b>V4.5 及更早：不能。</b>官方文档明确说这代模型的分词器不认多数 Unicode 字符（日文、emoji 等同理），中文会被忽略或变成乱码。</li>
+      <li><b>V5：可以试，但不是最佳选择。</b>官方说 V5 支持「日语及其他语言」的多语言提示词，并没有单独点名中文。实际能理解简单的中文描述，但准确度和可控性不如英文标签。</li>
+      <li><b>图里写中文字</b>：V5 改进了英文、日文、中文文字的渲染，这是另一回事——指的是画面里出现的文字。</li>
+    </ul>
+    <p><b>建议：</b>用英文标签。不会英文没关系——「标签」页就是中文对照表，点选即可；需要更多标签时，把中文意思发给任何翻译或 AI 助手，要一句「Danbooru 标签」就行。</p>
+  </details></div>
+
+  <div class="card"><details><summary>6 · 参数速查</summary>
+    <table>
+      <tr><th>参数</th><th>是什么</th><th>建议</th></tr>
+      <tr><td>模型</td><td>Full 内容更全；Curated 更干净保守</td><td>V5 Full</td></tr>
+      <tr><td>画幅</td><td>人物用竖图，风景用横图</td><td>普通尺寸</td></tr>
+      <tr><td>步数</td><td>去噪次数。太低粗糙，太高收益很小</td><td>23–28</td></tr>
+      <tr><td>引导</td><td>听话程度。低 = 柔和自由，高 = 锐利贴题</td><td>5–6</td></tr>
+      <tr><td>采样器</td><td>去噪的算法</td><td>默认不动</td></tr>
+      <tr><td>种子</td><td>初始噪点。固定它才能做对比</td><td>平时随机</td></tr>
+    </table>
+    <p>调参的黄金规则：<b>一次只改一样东西</b>，并且锁定种子，否则看不出是哪个改动起了作用。</p>
+  </details></div>
+
+  <div class="card"><details><summary>7 · 图片保存</summary>
+    <p><b>NovelAI 官网不会自动保存图片。</b>服务器不存任何生成结果，图只留在当前页面的 History 里；刷新或离开页面，全部消失，无法找回。官网的保存办法：</p>
+    <ul>
+      <li>图片下方的<b>保存图标</b>：单张下载（带生成参数的元数据；右键另存则不带）。</li>
+      <li>History 底部的 <b>Download ZIP</b>：把本次会话的图打包下载。离开页面前记得点。</li>
+    </ul>
+    <p><b>本工具的做法：</b>每张图生成后立刻存进「图库」（本机浏览器），刷新、关掉都还在；还可以在「设置」里打开「生成后自动下载」。图库仍然只在这台设备上，喜欢的图请再保存一份到相册。</p>
+  </details></div>
+
+  <div class="card"><details><summary>8 · 常见问题</summary>
+    <ul>
+      <li><b>手、手指画坏</b>：多抽几张；让手少出镜（<code>hands behind back</code>、<code>upper body</code>）；官网的 Inpaint 可以只重画手。</li>
+      <li><b>多出一个人</b>：加 <code>solo</code>，负面里加 <code>2girls, multiple views</code>。</li>
+      <li><b>某个标签不起作用</b>：往前挪，或用 <code>{{ }}</code> / <code>1.3::tag::</code> 加强。</li>
+      <li><b>背景一片白</b>：加具体场景，或 <code>-1::simple background::</code>。</li>
+      <li><b>颜色发灰</b>：<code>-1::monochrome::</code>。</li>
+      <li><b>想保持同一个角色</b>：把外貌标签写全并固定不变；进阶用官网的 Vibe Transfer / Precise Reference。</li>
+    </ul>
+    <h3>学会之后，官网还有这些进阶功能</h3>
+    <ul>
+      <li><b>Enhance / Upscale</b>：对满意的图再精修、放大。</li>
+      <li><b>Image2Image</b>：上传一张图作为底稿。</li>
+      <li><b>Inpaint</b>：只重画涂抹的局部。</li>
+      <li><b>Vibe Transfer / Precise Reference</b>：参考一张图的画风或角色。</li>
+      <li><b>Director Tools</b>：去背景、线稿、改表情等。</li>
+    </ul>
+  </details></div>
+  <p class="mini">内容依据 NovelAI 官方文档（docs.novelai.net），核对于 2026 年 12 月。功能和价格以官网为准。</p>
+</section>
+
+<!-- ============ 设置 ============ -->
+<section class="page" id="p-set">
+  <div class="card">
+    <label class="l"><b>NovelAI API Token</b></label>
+    <input type="password" id="token" placeholder="pst-…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="row" style="margin-top:8px">
+      <button class="btn pri" id="tsave">保存并测试</button>
+      <button class="btn" id="tshow" style="flex:none">显示</button>
+      <button class="btn bad" id="tdel" style="flex:none">删除</button>
+    </div>
+    <div class="kv" id="tinfo"></div>
+    <details>
+      <summary>Token 是什么，怎么拿到</summary>
+      <ol style="padding-left:20px;margin:6px 0;font-size:13.5px">
+        <li>用浏览器登录 novelai.net。</li>
+        <li>打开左上角菜单 → 齿轮图标（User Settings）→ <b>Account</b>。</li>
+        <li>点 <b>Get Persistent API Token</b>，复制那串以 <code>pst-</code> 开头的字符。</li>
+        <li>粘贴到上面，点「保存并测试」。</li>
+      </ol>
+      <p class="mini">Token 等同于你账号的画图权限，请勿发给别人。它只保存在这台设备的浏览器里，只会发送给 NovelAI 的服务器（image.novelai.net）。如果泄露，回到同一处重新生成一个，旧的会失效。</p>
+    </details>
+  </div>
+  <div class="card">
+    <div class="sw"><span>生成后自动下载<br><span class="mini">每张图同时存一份到手机的下载目录</span></span><input type="checkbox" id="autodl"></div>
+    <div class="sw"><span>请求持久存储<br><span class="mini">让浏览器尽量不要自动清理图库</span></span><button class="btn sm" id="persist">申请</button></div>
+  </div>
+  <div class="card">
+    <b style="font-size:14px">添加到手机主屏幕</b>
+    <p class="mini">iPhone：Safari 底部「分享」→「添加到主屏幕」。<br>Android：Chrome 右上角菜单 →「添加到主屏幕 / 安装应用」。<br>之后就能像 App 一样全屏打开。</p>
+  </div>
+  <p class="mini">这是非官方的第三方小工具，与 NovelAI（Anlatan）无关联。生成能力来自你自己的 NovelAI 订阅。</p>
+</section>
+</main>
+
+<div id="gobar"><div class="in"><button class="btn pri" id="go">生成</button></div></div>
+
+<nav id="nav">
+  <button data-tab="gen" class="on"><svg viewBox="0 0 24 24"><path d="M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path d="M19 16v4M17 18h4"/></svg>生成</button>
+  <button data-tab="tags"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/></svg>标签</button>
+  <button data-tab="gal"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.500" cy="9" r="1.300"/></svg>图库</button>
+  <button data-tab="guide"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 21V5M9 8h6M9 12h4"/></svg>教程</button>
+  <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M19.100 4.900L17 7M7 17l-2.100 2.100"/></svg>设置</button>
+</nav>
+
+<div id="viewer">
+  <div class="top"><button class="btn sm" id="v-close">‹ 返回</button><span class="mini" id="v-time"></span></div>
+  <div class="body">
+    <img id="v-img" alt="">
+    <div class="acts">
+      <button class="btn pri" id="v-save">保存到手机</button>
+      <button class="btn" id="v-use">沿用参数</button>
+      <button class="btn bad" id="v-del">删除</button>
+    </div>
+    <div class="kv" id="v-info"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const API='https://image.novelai.net';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+          set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+const UC={
+  heavy:'lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page',
+  light:'lowres, bad hands, bad anatomy, artistic error, sepia, white haze, worst quality, very displeasing, jpeg artifacts, 0::ai-generated::',
+  human:'lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page, @_@, mismatched pupils, glowing eyes, bad anatomy',
+  none:''};
+const UCIDX={heavy:0,light:1,human:3,none:4};
+const QUALITY={
+  'nai-diffusion-5-full':', very aesthetic, masterpiece, no text',
+  'nai-diffusion-5-full-medium':', very aesthetic, masterpiece, no text',
+  'nai-diffusion-5-curated':', very aesthetic, masterpiece, no text',
+  'nai-diffusion-4-5-full':', location, very aesthetic, masterpiece, no text',
+  'nai-diffusion-4-5-curated':', location, masterpiece, no text, -0.8::feet::, rating:general'};
+const MODELNAME={'nai-diffusion-5-full':'V5 Full','nai-diffusion-5-full-medium':'V5 Full 中等','nai-diffusion-5-curated':'V5 Curated','nai-diffusion-4-5-full':'V4.5 Full','nai-diffusion-4-5-curated':'V4.5 Curated'};
+const EXAMPLES=[
+  '1girl, solo, silver hair, long hair, blue eyes, school uniform, smile, looking at viewer, cherry blossoms, upper body, depth of field',
+  'no humans, scenery, flower field, sunset, cloudy sky, mountains in distance, wide shot, high complexity',
+  '1boy, solo, black hair, short hair, golden eyes, armor, cape, holding sword, castle, dramatic lighting, from below, full body',
+  '1girl, solo, cat ears, brown hair, twintails, green eyes, hoodie, sitting, cafe, window, rain, cozy, warm lighting, cup'];
+
+const TAGS=[
+ ['主体与人数',['一个女孩|1girl','一个男孩|1boy','单人|solo','两个女孩|2girls','两个男孩|2boys','无人物（风景）|no humans','Q版|chibi','动物|animal','猫|cat','龙|dragon']],
+ ['发型',['长发|long hair','短发|short hair','中长发|medium hair','双马尾|twintails','单马尾|ponytail','麻花辫|braid','丸子头|hair bun','波波头|bob cut','卷发|wavy hair','齐刘海|blunt bangs','呆毛|ahoge','披肩直发|straight hair']],
+ ['发色',['黑发|black hair','棕发|brown hair','金发|blonde hair','银发|silver hair','白发|white hair','红发|red hair','粉发|pink hair','蓝发|blue hair','紫发|purple hair','绿发|green hair','渐变发色|gradient hair','挑染|streaked hair']],
+ ['眼睛',['蓝眼|blue eyes','红眼|red eyes','绿眼|green eyes','金眼|yellow eyes','紫眼|purple eyes','棕眼|brown eyes','异色瞳|heterochromia','闭眼|closed eyes','眼镜|glasses']],
+ ['表情',['微笑|smile','大笑|laughing','害羞脸红|blush','哭泣|crying','生气|angry','惊讶|surprised','无表情|expressionless','张嘴|open mouth','眨眼|one eye closed','得意|smug','困倦|sleepy','看向观众|looking at viewer','看向别处|looking away']],
+ ['服装',['校服|school uniform','水手服|serafuku','连衣裙|dress','和服|kimono','旗袍|china dress','女仆装|maid','西装|suit','卫衣|hoodie','毛衣|sweater','T恤|t-shirt','衬衫|shirt','裙子|skirt','牛仔裤|jeans','铠甲|armor','斗篷|cape','风衣|trench coat','礼服|formal dress','睡衣|pajamas','泳装|swimsuit','运动服|sportswear']],
+ ['配饰',['帽子|hat','蝴蝶结|bow','发带|hair ribbon','围巾|scarf','耳环|earrings','项链|necklace','手套|gloves','耳机|headphones','猫耳|cat ears','兽耳|animal ears','翅膀|wings','角|horns','尾巴|tail','花冠|flower crown','背包|backpack']],
+ ['动作姿势',['站立|standing','坐着|sitting','躺着|lying','奔跑|running','行走|walking','跳跃|jumping','回头|looking back','挥手|waving','比耶|peace sign','双手背后|arms behind back','托腮|hand on own cheek','拿着书|holding book','拿着伞|holding umbrella','拿着剑|holding sword','拿着杯子|holding cup','弹吉他|playing guitar','吃东西|eating','伸懒腰|stretching']],
+ ['构图视角',['半身|upper body','全身|full body','大头特写|portrait','特写|close-up','膝上|cowboy shot','远景|wide shot','俯视|from above','仰视|from below','侧面|from side','背影|from behind','荷兰角|dutch angle','景深虚化|depth of field','居中构图|centered','动态角度|dynamic angle']],
+ ['场景',['室内|indoors','室外|outdoors','教室|classroom','卧室|bedroom','咖啡馆|cafe','图书馆|library','城市街道|city street','屋顶|rooftop','森林|forest','海边|beach','大海|ocean','花田|flower field','山|mountain','星空|starry sky','神社|shrine','城堡|castle','废墟|ruins','水下|underwater','雪地|snow','樱花|cherry blossoms','简单背景|simple background','白色背景|white background']],
+ ['时间天气光线',['白天|day','夜晚|night','黄昏|sunset','清晨|sunrise','蓝天|blue sky','多云|cloudy sky','下雨|rain','下雪|snowing','月亮|full moon','逆光|backlighting','阳光|sunlight','光斑|lens flare','戏剧光|dramatic lighting','暖色光|warm lighting','霓虹灯|neon lights','体积光|light rays','阴影|shadow']],
+ ['画风与质感',['水彩|watercolor (medium)','素描|sketch','线稿|lineart','厚涂|impasto','油画|oil painting (medium)','像素风|pixel art','赛璐璐平涂|flat color','黑白|monochrome','复古画风|retro artstyle','2014年画风|year 2014','视觉小说CG|visual novel cg','高复杂度|high complexity','低复杂度|low complexity','透明背景(V5)|transparent background','有景深|depthness']],
+ ['氛围',['温馨|cozy','梦幻|dreamy','忧郁|melancholy','热闹|festival','神秘|mysterious','赛博朋克|cyberpunk','奇幻|fantasy','科幻|science fiction','蒸汽朋克|steampunk','恐怖|horror (theme)','夏天|summer','秋天|autumn','冬天|winter','春天|spring (season)']]
+];
+
+/* ---------- state ---------- */
+const DEF={prompt:'',neg:'',uc:'heavy',w:832,h:1216,model:'nai-diffusion-5-full',steps:23,scale:5,sampler:'k_euler_ancestral',seed:'',quality:true,autodl:false};
+const S=Object.assign({},DEF,LS.get('nai_state',{}));
+const save=()=>LS.set('nai_state',S);
+const token=()=>LS.get('nai_token','');
+let busy=false, last=null, viewing=null, urls=[];
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+/* ---------- tabs ---------- */
+const TITLES={gen:'生成',tags:'中文标签库',gal:'图库',guide:'教程',set:'设置'};
+function go(tab){
+  $$('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+tab));
+  $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  $('#ttl').textContent=TITLES[tab];
+  $('#gobar').style.display=(tab==='gen'||tab==='tags')?'':'none';
+  $('#go').textContent=busy?'生成中…':(tab==='tags'?'用这些标签生成':'生成');
+  if(tab==='gal')renderGallery();
+  if(tab==='tags')syncTags();
+  if(tab==='gen')syncForm();
+  window.scrollTo(0,0);
+  LS.set('nai_tab',tab);
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){e.preventDefault();go(g.dataset.go);return}
+  const n=e.target.closest('#nav button');if(n)go(n.dataset.tab);
+});
+
+/* ---------- form ---------- */
+function syncForm(){
+  $('#prompt').value=S.prompt;$('#neg').value=S.neg;$('#uc').value=S.uc;$('#model').value=S.model;
+  $('#steps').value=S.steps;$('#scale').value=S.scale;$('#sampler').value=S.sampler;$('#seed').value=S.seed;
+  $('#quality').checked=S.quality;$('#autodl').checked=S.autodl;
+  $('#stepsv').textContent=S.steps;$('#scalev').textContent=S.scale;
+  $$('#size button').forEach(b=>b.classList.toggle('on',+b.dataset.w===S.w&&+b.dataset.h===S.h));
+  const med=S.model.endsWith('-medium');
+  $('#steps').disabled=med;$('#sampler').disabled=med;$('#uc').disabled=med;$('#neg').disabled=med;
+  if(med)$('#stepsv').textContent='14（固定）';
+  $('#costnote').textContent=(S.model.includes('-5-')?'V5：Opus 订阅在此设置下不扣 Anlas，但会消耗 V5 用量条。':'V4.5：Opus 订阅在此设置下不扣 Anlas，也没有用量限制。')+' 其它订阅档每张图会扣少量 Anlas。'+(med?' 中等消耗模式固定 14 步、不支持负面提示词。':'');
+  $('#needtoken').style.display=token()?'none':'';
+  $('#hsub').textContent=MODELNAME[S.model]||'';
+}
+function bind(id,key,ev,conv){$(id).addEventListener(ev||'input',e=>{const t=e.target;S[key]=conv?conv(t):(t.type==='checkbox'?t.checked:t.value);save();syncForm()})}
+$('#prompt').addEventListener('input',e=>{S.prompt=e.target.value;save()});
+$('#neg').addEventListener('input',e=>{S.neg=e.target.value;save()});
+$('#seed').addEventListener('input',e=>{S.seed=e.target.value.replace(/\D/g,'');save()});
+bind('#uc','uc','change');bind('#model','model','change');bind('#sampler','sampler','change');
+bind('#steps','steps','input',t=>+t.value);bind('#scale','scale','input',t=>+t.value);
+bind('#quality','quality','change');bind('#autodl','autodl','change');
+$('#size').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.w=+b.dataset.w;S.h=+b.dataset.h;save();syncForm()});
+$('#seedclr').onclick=()=>{S.seed='';save();syncForm()};
+$('#clr').onclick=()=>{S.prompt='';save();syncForm()};
+$('#ex').onclick=()=>{const i=((LS.get('nai_ex',-1))+1)%EXAMPLES.length;LS.set('nai_ex',i);S.prompt=EXAMPLES[i];save();syncForm();toast('已填入示例 '+(i+1)+'/'+EXAMPLES.length)};
+
+/* ---------- tag library ---------- */
+const parts=()=>S.prompt.split(',').map(s=>s.trim()).filter(Boolean);
+function hasTag(en){const p=parts().map(s=>s.toLowerCase());return en.split(',').map(s=>s.trim().toLowerCase()).every(t=>p.includes(t))}
+function toggleTag(en){
+  const want=en.split(',').map(s=>s.trim());
+  let p=parts();
+  if(hasTag(en))p=p.filter(x=>!want.map(w=>w.toLowerCase()).includes(x.toLowerCase()));
+  else want.forEach(w=>{if(!p.map(x=>x.toLowerCase()).includes(w.toLowerCase()))p.push(w)});
+  S.prompt=p.join(', ');save();syncTags();
+}
+function buildTags(){
+  $('#taglib').innerHTML=TAGS.map(([cat,list])=>'<div class="card"><label class="l"><b>'+cat+'</b></label><div class="chips">'+
+    list.map(t=>{const[zh,en]=t.split('|');return '<button class="chip" data-en="'+esc(en)+'">'+esc(zh)+'<small>'+esc(en)+'</small></button>'}).join('')+'</div></div>').join('');
+  $('#taglib').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c)toggleTag(c.dataset.en)});
+}
+function syncTags(){
+  $$('#taglib .chip').forEach(c=>c.classList.toggle('on',hasTag(c.dataset.en)));
+  $('#tagprev').textContent=S.prompt||'（空）';
+}
+
+/* ---------- zip / image helpers ---------- */
+const isPng=u=>u.length>8&&u[0]===0x89&&u[1]===0x50&&u[2]===0x4e&&u[3]===0x47;
+async function unzipFirst(u8){
+  const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
+  let e=-1;for(let i=u8.length-22;i>=Math.max(0,u8.length-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error('服务器返回的不是图片数据');
+  const cd=dv.getUint32(e+16,true);
+  if(dv.getUint32(cd,true)!==0x02014b50)throw new Error('图片包格式异常');
+  const method=dv.getUint16(cd+10,true),csize=dv.getUint32(cd+20,true),lho=dv.getUint32(cd+42,true);
+  const start=lho+30+dv.getUint16(lho+26,true)+dv.getUint16(lho+28,true);
+  const data=u8.subarray(start,start+csize);
+  if(method===0)return data;
+  if(method===8){
+    if(typeof DecompressionStream==='undefined')throw new Error('浏览器版本过旧，无法解压图片，请更新浏览器');
+    const out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    return new Uint8Array(out);
+  }
+  throw new Error('不支持的压缩方式 '+method);
+}
+async function makeThumb(blob){
+  try{
+    const bmp=await createImageBitmap(blob);const w=360,h=Math.round(bmp.height*w/bmp.width);
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);
+    return await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.82));
+  }catch(e){return blob}
+}
+
+/* ---------- IndexedDB ---------- */
+let dbp=null;
+function db(){
+  return dbp||(dbp=new Promise((res,rej)=>{
+    const r=indexedDB.open('nai_pocket',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('images',{keyPath:'id',autoIncrement:true});
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+  }));
+}
+async function tx(mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('images',mode);const rq=fn(t.objectStore('images'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const dbAdd=rec=>tx('readwrite',s=>s.add(rec));
+const dbGet=id=>tx('readonly',s=>s.get(id));
+const dbDel=id=>tx('readwrite',s=>s.delete(id));
+const dbClear=()=>tx('readwrite',s=>s.clear());
+async function dbList(){
+  const d=await db();return new Promise((res,rej)=>{
+    const out=[];const rq=d.transaction('images','readonly').objectStore('images').openCursor(null,'prev');
+    rq.onsuccess=()=>{const c=rq.result;if(c){out.push({id:c.value.id,thumb:c.value.thumb});c.continue()}else res(out)};rq.onerror=()=>rej(rq.error);
+  });
+}
+
+/* ---------- generate ---------- */
+function buildBody(seed){
+  const med=S.model.endsWith('-medium');
+  const prompt=S.prompt.trim()+(S.quality?(QUALITY[S.model]||''):'');
+  const neg=med?'':[UC[S.uc],S.neg.trim()].filter(Boolean).join(', ');
+  const cap=t=>({use_coords:false,use_order:false,caption:{base_caption:t,char_captions:[]}});
+  return {input:prompt,model:S.model,action:'generate',parameters:{
+    params_version:S.model.includes('-5-')?4:3,width:S.w,height:S.h,scale:S.scale,
+    sampler:med?'k_euler_ancestral':S.sampler,steps:med?14:S.steps,seed,n_samples:1,
+    ucPreset:UCIDX[S.uc],qualityToggle:S.quality,sm:false,sm_dyn:false,dynamic_thresholding:false,controlnet_strength:1,
+    legacy:false,add_original_image:false,cfg_rescale:0,noise_schedule:'karras',legacy_v3_extend:false,uncond_scale:1,
+    negative_prompt:neg,prompt,reference_image_multiple:[],reference_information_extracted_multiple:[],reference_strength_multiple:[],
+    extra_noise_seed:seed,v4_prompt:cap(prompt),v4_negative_prompt:cap(neg)}};
+}
+function explain(status,msg){
+  const m={400:'请求参数有问题。检查提示词里的括号、:: 是否成对。',401:'Token 无效或已过期。请到「设置」重新填写。',
+    402:'订阅未生效或 Anlas 不足。需要有效的 NovelAI 订阅。',409:'请求冲突，请稍后再试。',
+    429:'上一张图还在生成，或请求太频繁。等几秒再试。',500:'NovelAI 服务器出错。稍后再试；如果一直出现，换一个模型试试。',503:'NovelAI 服务器繁忙，稍后再试。'};
+  return (m[status]||'请求失败。')+'\n（'+status+(msg?' · '+msg:'')+'）';
+}
+function showErr(t){const b=$('#errbox');b.style.display=t?'':'none';b.textContent=t||''}
+async function generate(){
+  if(busy)return;
+  if(!token()){toast('请先填写 API Token');go('set');return}
+  if(!S.prompt.trim()){toast('先写点提示词，或点「示例」');go('gen');return}
+  go('gen');busy=true;showErr('');
+  const seed=S.seed?Math.min(+S.seed,4294967295):Math.floor(Math.random()*4294967295);
+  const body=buildBody(seed);
+  $('#go').disabled=true;$('#go').textContent='生成中…';
+  $('#result').classList.add('on');$('#resacts').style.display='none';$('#resinfo').textContent='';
+  $('#resbody').innerHTML='<div class="ph" style="aspect-ratio:'+S.w+'/'+S.h+'"><div class="spin"></div><span>正在生成，通常需要 5–30 秒</span></div>';
+  window.scrollTo({top:0,behavior:'smooth'});
+  try{
+    let r;
+    try{r=await fetch(API+'/ai/generate-image',{method:'POST',headers:{Authorization:'Bearer '+token(),'Content-Type':'application/json'},body:JSON.stringify(body)})}
+    catch(e){throw new Error('连接不上 NovelAI 服务器。请检查网络（部分地区需要代理）。')}
+    if(!r.ok){let msg='';try{const j=await r.json();msg=j.message||''}catch(e){}throw new Error(explain(r.status,msg))}
+    let u8=new Uint8Array(await r.arrayBuffer());
+    if(!isPng(u8))u8=await unzipFirst(u8);
+    const blob=new Blob([u8],{type:'image/png'});
+    const rec={blob,thumb:await makeThumb(blob),ts:Date.now(),seed,prompt:S.prompt.trim(),neg:S.neg.trim(),uc:S.uc,model:S.model,
+      w:S.w,h:S.h,steps:body.parameters.steps,scale:S.scale,sampler:body.parameters.sampler,quality:S.quality};
+    let stored=true;
+    try{rec.id=await dbAdd(rec)}catch(e){stored=false}
+    last=rec;
+    const url=URL.createObjectURL(blob);urls.push(url);
+    $('#resbody').innerHTML='<img alt="生成结果" src="'+url+'">';
+    $('#resinfo').innerHTML='种子 <b>'+seed+'</b> · '+esc(MODELNAME[rec.model])+' · '+rec.w+'×'+rec.h+(stored?' · <span style="color:var(--ok)">已存入图库</span>':' · <span style="color:var(--bad)">图库写入失败，请手动保存</span>');
+    $('#resacts').style.display='';
+    if(S.autodl)download(rec);
+  }catch(e){
+    $('#result').classList.remove('on');showErr(e.message||String(e));
+  }finally{
+    busy=false;$('#go').disabled=false;$('#go').textContent='生成';
+  }
+}
+$('#go').onclick=generate;
+
+/* ---------- save / share ---------- */
+const fname=r=>'nai_'+new Date(r.ts).toISOString().replace(/[-:T]/g,'').slice(0,14)+'_'+r.seed+'.png';
+function download(r){
+  const a=document.createElement('a');const u=URL.createObjectURL(r.blob);a.href=u;a.download=fname(r);document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),15000);
+}
+async function saveToPhone(r){
+  try{
+    const f=new File([r.blob],fname(r),{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})&&/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){await navigator.share({files:[f]});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  download(r);toast('已开始下载');
+}
+$('#r-save').onclick=()=>last&&saveToPhone(last);
+$('#r-seed').onclick=()=>{if(!last)return;S.seed=String(last.seed);save();syncForm();toast('已锁定种子 '+last.seed+'，改提示词再生成')};
+$('#r-view').onclick=()=>last&&openViewer(last);
+
+/* ---------- gallery ---------- */
+async function renderGallery(){
+  let list=[];try{list=await dbList()}catch(e){}
+  const g=$('#grid');g.querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));g.innerHTML='';
+  list.forEach(it=>{const b=document.createElement('button');b.dataset.id=it.id;const i=new Image();i.loading='lazy';i.alt='';i.src=URL.createObjectURL(it.thumb);b.appendChild(i);g.appendChild(b)});
+  $('#galempty').style.display=list.length?'none':'';
+  $('#galcount').textContent=list.length?('共 '+list.length+' 张 · 新的在前'):'';
+  $('#galclear').style.display=list.length?'':'none';
+}
+$('#grid').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const r=await dbGet(+b.dataset.id);if(r)openViewer(r)});
+$('#galclear').onclick=async()=>{if(confirm('确定清空图库里的全部图片吗？此操作无法撤销。')){await dbClear();renderGallery();toast('图库已清空')}};
+
+function openViewer(r){
+  viewing=r;const u=URL.createObjectURL(r.blob);$('#v-img').src=u;$('#v-img').dataset.u=u;
+  $('#v-time').textContent=new Date(r.ts).toLocaleString('zh-CN');
+  $('#v-info').innerHTML='<b>提示词</b><br><span class="mono">'+esc(r.prompt)+'</span><br><br>'+
+    (r.neg?'<b>追加的负面</b><br><span class="mono">'+esc(r.neg)+'</span><br><br>':'')+
+    esc(MODELNAME[r.model]||r.model)+' · '+r.w+'×'+r.h+' · '+r.steps+' 步 · 引导 '+r.scale+' · 种子 '+r.seed;
+  $('#v-del').style.display=r.id?'':'none';
+  $('#viewer').classList.add('on');
+}
+function closeViewer(){$('#viewer').classList.remove('on');const i=$('#v-img');if(i.dataset.u)URL.revokeObjectURL(i.dataset.u);i.removeAttribute('src');viewing=null}
+$('#v-close').onclick=closeViewer;
+$('#v-save').onclick=()=>viewing&&saveToPhone(viewing);
+$('#v-use').onclick=()=>{const r=viewing;if(!r)return;Object.assign(S,{prompt:r.prompt,neg:r.neg||'',uc:r.uc||'heavy',model:MODELNAME[r.model]?r.model:S.model,w:r.w,h:r.h,
+  steps:Math.min(28,Math.max(10,r.steps)),scale:r.scale,sampler:r.sampler,seed:String(r.seed),quality:r.quality!==false});save();closeViewer();go('gen');toast('已填入这张图的参数和种子')};
+$('#v-del').onclick=async()=>{if(!viewing||!viewing.id)return;if(confirm('删除这张图？')){await dbDel(viewing.id);closeViewer();renderGallery();toast('已删除')}};
+
+/* ---------- settings ---------- */
+async function testToken(){
+  const info=$('#tinfo');info.textContent='正在测试…';
+  try{
+    const r=await fetch(API+'/user/subscription',{headers:{Authorization:'Bearer '+token()}});
+    if(r.status===401){info.innerHTML='<span style="color:var(--bad)">Token 无效。请确认复制完整，前后没有空格。</span>';return}
+    if(!r.ok){info.innerHTML='<span style="color:var(--bad)">测试失败（'+r.status+'）。</span>';return}
+    const j=await r.json();const tier=['未订阅','Tablet','Scroll','Opus'][j.tier]||('档位 '+j.tier);
+    const t=j.trainingStepsLeft||{};const anlas=(t.fixedTrainingStepsLeft||0)+(t.purchasedTrainingSteps||0);
+    info.innerHTML='<span style="color:var(--ok)">连接成功</span> · 订阅 <b>'+esc(tier)+'</b>'+(j.active===false?'（未生效）':'')+' · Anlas <b>'+anlas+'</b>';
+  }catch(e){info.innerHTML='<span style="color:var(--bad)">连接不上 NovelAI 服务器，请检查网络。</span>'}
+}
+$('#tsave').onclick=()=>{const v=$('#token').value.trim();if(!v){toast('请先粘贴 Token');return}LS.set('nai_token',v);syncForm();testToken()};
+$('#tshow').onclick=e=>{const t=$('#token');t.type=t.type==='password'?'text':'password';e.target.textContent=t.type==='password'?'显示':'隐藏'};
+$('#tdel').onclick=()=>{if(confirm('从这台设备删除已保存的 Token？')){LS.del('nai_token');$('#token').value='';$('#tinfo').textContent='';syncForm();toast('已删除')}};
+$('#persist').onclick=async()=>{try{const ok=navigator.storage&&navigator.storage.persist&&await navigator.storage.persist();toast(ok?'已开启持久存储':'浏览器没有批准，添加到主屏幕后再试')}catch(e){toast('此浏览器不支持')}};
+
+/* ---------- init ---------- */
+buildTags();$('#token').value=token();syncForm();
+go(token()?(LS.get('nai_tab','gen')):'guide');
+</script>
+</body>
+</html>
