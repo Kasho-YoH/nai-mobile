@@ -128,6 +128,16 @@ th{color:var(--dim);font-weight:500;white-space:nowrap}
 .guide summary{font-size:15px;font-weight:600;padding:12px 0}
 pre{background:var(--panel2);border-radius:10px;padding:10px 12px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:8px 0}
 pre code{background:none;padding:0}
+.ref{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.ref>img{width:76px;height:102px;object-fit:cover;border-radius:9px;background:var(--panel2);flex:none}
+.ref .rb{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ref .l{margin:2px 2px 0}
+.basebox{display:flex;gap:10px;align-items:center;margin:6px 0 10px}
+.basebox img{width:76px;height:102px;object-fit:cover;border-radius:9px;background:var(--panel2)}
+.chr{border-top:1px solid var(--line);padding:10px 0}
+.chr textarea{min-height:56px;margin-bottom:6px}
+summary em{font-style:normal;color:var(--acc);font-size:12.500px;margin-left:4px}
+.acts+.acts{margin-top:8px}
 </style>
 </head>
 <body>
@@ -172,12 +182,42 @@ pre code{background:none;padding:0}
   </div>
 
   <div class="card">
+    <details id="refd">
+      <summary><span>参照图（角色 / 画风 / 服装）<em id="refn"></em></span></summary>
+      <p class="mini">上传一张图，让生成结果沿用它的角色、画风或服装。最多 4 张。每张参照图会让每次生成多花 5 Anlas（氛围 Vibe 除外）。</p>
+      <div id="reflist"></div>
+      <button class="btn sm" id="refadd" style="margin-top:8px">＋ 添加参照图</button>
+      <input type="file" id="reffile" accept="image/*" hidden>
+    </details>
+    <details id="based">
+      <summary><span>底图（图生图）<em id="basen"></em></span></summary>
+      <p class="mini">以一张图为底稿重画：保留大致构图和配色，按提示词改内容。图生图会消耗 Anlas，Opus 也不免费。</p>
+      <div id="basebox"></div>
+      <button class="btn sm" id="baseadd">选择底图</button>
+      <input type="file" id="basefile" accept="image/*" hidden>
+      <label class="l" style="margin-top:12px"><span>改动幅度 Strength</span><b id="i2sv"></b></label>
+      <input type="range" id="i2s" min="0.05" max="0.99" step="0.01">
+      <p class="mini">越低越像底图，越高越自由。0.3–0.5 微调，0.6–0.8 大改。</p>
+      <label class="l"><span>噪点 Noise</span><b id="i2nv"></b></label>
+      <input type="range" id="i2n" min="0" max="0.5" step="0.01">
+    </details>
+    <details id="chard">
+      <summary><span>多角色<em id="charn"></em></span></summary>
+      <p class="mini">每个角色单独写一段，避免特征串到别人身上。上面的主提示词只写人数和场景（如 <code>2girls, classroom</code>），角色框里写 <code>girl, …</code> 或 <code>boy, …</code>，不带数字。</p>
+      <div id="charlist"></div>
+      <button class="btn sm" id="charadd" style="margin-top:8px">＋ 添加角色</button>
+    </details>
+  </div>
+  <div id="paynote" class="note" style="display:none"></div>
+
+  <div class="card">
     <label class="l"><b>画幅</b><span class="mini">均为「普通」尺寸</span></label>
     <div class="seg" id="size">
       <button data-w="832" data-h="1216">竖图<small>832×1216</small></button>
       <button data-w="1024" data-h="1024">方图<small>1024×1024</small></button>
       <button data-w="1216" data-h="832">横图<small>1216×832</small></button>
     </div>
+    <p class="mini" id="sizenote" style="display:none"></p>
     <label class="l" style="margin-top:14px"><b>模型</b></label>
     <select id="model">
       <option value="nai-diffusion-5-full">V5 Full · 最新，内容最全</option>
@@ -246,7 +286,7 @@ pre code{background:none;padding:0}
       <li><b>Anlas</b>：画图用的点数。非 Opus 档每张图都会扣 Anlas。</li>
       <li><b>Opus 的免费范围</b>：普通尺寸、28 步以内、一次一张、不用底图 → 不扣 Anlas。最新的 V5 模型另有一条「用量条」，像电池一样会持续回充（从空到满约 7–9 天）；V4.5 及更早的模型不受限制。</li>
     </ul>
-    <div class="note">这个工具只提供「普通尺寸 + 最多 28 步 + 单张」，也就是 Opus 的免费范围，避免误扣点数。</div>
+    <div class="note">这个工具的基础生成只提供「普通尺寸 + 最多 28 步 + 单张」，也就是 Opus 的免费范围。参照图、图生图、精修放大和图片工具会消耗 Anlas，用到时生成按钮上方会出现黄色提示。</div>
   </details></div>
 
   <div class="card"><details><summary>3 · 画出第一张图</summary>
@@ -290,10 +330,43 @@ pre code{background:none;padding:0}
     <h3>自然语言也可以</h3>
     <p>V4.5、V5 能理解英文句子，适合描述标签说不清的关系，比如 <code>a girl handing a letter to a boy on a train platform</code>。常见做法是「标签为主，句子补充」。</p>
     <h3>多个角色</h3>
-    <p>官网上每个角色有独立的提示词框（V5 最多 22 人），也可以用 <code>|</code> 分隔：基础提示词写人数和场景，每个角色只写 <code>girl, …</code> 或 <code>boy, …</code>。本工具暂时只支持单个提示词框，多人图建议到官网做。</p>
+    <p>在「生成」页展开「多角色」，给每个角色单独写一段（本工具最多 6 个，官网 V5 最多 22 个）。主提示词只写人数和场景，如 <code>2girls, classroom</code>；每个角色框里写 <code>girl, …</code> 或 <code>boy, …</code>，不带数字。这样发色、服装不会串到别人身上。</p>
   </details></div>
 
-  <div class="card"><details><summary>5 · 能用中文写提示词吗</summary>
+  <div class="card"><details><summary>5 · 参照图、画风参照与图生图</summary>
+    <p>想让结果「像某张图」，先分清你要的是哪一种像：</p>
+    <table>
+      <tr><th>我想要</th><th>用什么</th><th>费用</th></tr>
+      <tr><td>同一个角色（长相、发型）</td><td>参照图 → 角色</td><td>每张图 +5 Anlas</td></tr>
+      <tr><td>同样的画风、笔触、上色</td><td>参照图 → 画风</td><td>每张图 +5 Anlas</td></tr>
+      <tr><td>角色和画风都要</td><td>参照图 → 角色 + 画风</td><td>每张图 +5 Anlas</td></tr>
+      <tr><td>同一套衣服（仅 V5）</td><td>参照图 → 服装</td><td>每张图 +5 Anlas</td></tr>
+      <tr><td>整体氛围和配色（仅 V4.5）</td><td>参照图 → 氛围 Vibe</td><td>每张参照图首次 2 Anlas</td></tr>
+      <tr><td>同样的构图、姿势</td><td>底图（图生图）</td><td>按尺寸扣 Anlas</td></tr>
+    </table>
+    <h3>参照图（官网叫 Precise Reference）</h3>
+    <ul>
+      <li>在「生成」页展开「参照图」，上传图片，选类型。可以同时放一张「角色」和一张「画风」。</li>
+      <li><b>提示词仍然要写</b>：参照图管「像谁、像什么画风」，提示词管「在做什么、在哪里」。用了角色参照，外貌标签可以少写。</li>
+      <li><b>强度</b>：V5 的范围是 0–5，1 是中间值。画风不够像就先加强度，官方建议不必怕调高。强度太高会连姿势、表情都照搬，这时往回调。</li>
+      <li><b>沿用参照图的服装</b>（V5）：关掉后角色可以换衣服。</li>
+      <li>多张「角色」参照会被<b>混合成一个人</b>，不会变成多个角色。</li>
+      <li>参照图里最好只有一个主体、背景干净。</li>
+    </ul>
+    <h3>氛围 Vibe（官网叫 Vibe Transfer）</h3>
+    <p>只支持 V4.5 及更早的模型，V5 不支持。它借的是整体感觉：配色、质感、氛围，不保证角色一致。比参照图便宜——每张图只在第一次编码时收 2 Anlas。多张氛围图的强度之和建议不超过 1。</p>
+    <h3>图生图（Image2Image）</h3>
+    <ul>
+      <li>展开「底图」，选一张图。底图会被裁成当前画幅。</li>
+      <li><b>改动幅度</b>：0.3–0.5 是在原图上微调；0.6–0.8 只保留大致构图和配色；接近 1 基本等于重画。</li>
+      <li><b>噪点</b>：底图太空（比如没背景）而你想加东西时，稍微调高。</li>
+      <li>草图、照片、之前生成的图都可以当底图。</li>
+    </ul>
+    <h3>精修放大与图片工具</h3>
+    <p>在图库里打开任意一张图：「精修放大」会把它设为底图并放大 1.5 倍重新细化；「图片工具」可以转线稿、转草图、上色、改表情、去杂物、去背景。「作参照图」「作底图」可以把生成的图直接接着用。</p>
+  </details></div>
+
+  <div class="card"><details><summary>6 · 能用中文写提示词吗</summary>
     <ul>
       <li><b>V4.5 及更早：不能。</b>官方文档明确说这代模型的分词器不认多数 Unicode 字符（日文、emoji 等同理），中文会被忽略或变成乱码。</li>
       <li><b>V5：可以试，但不是最佳选择。</b>官方说 V5 支持「日语及其他语言」的多语言提示词，并没有单独点名中文。实际能理解简单的中文描述，但准确度和可控性不如英文标签。</li>
@@ -302,7 +375,7 @@ pre code{background:none;padding:0}
     <p><b>建议：</b>用英文标签。不会英文没关系——「标签」页就是中文对照表，点选即可；需要更多标签时，把中文意思发给任何翻译或 AI 助手，要一句「Danbooru 标签」就行。</p>
   </details></div>
 
-  <div class="card"><details><summary>6 · 参数速查</summary>
+  <div class="card"><details><summary>7 · 参数速查</summary>
     <table>
       <tr><th>参数</th><th>是什么</th><th>建议</th></tr>
       <tr><td>模型</td><td>Full 内容更全；Curated 更干净保守</td><td>V5 Full</td></tr>
@@ -315,7 +388,7 @@ pre code{background:none;padding:0}
     <p>调参的黄金规则：<b>一次只改一样东西</b>，并且锁定种子，否则看不出是哪个改动起了作用。</p>
   </details></div>
 
-  <div class="card"><details><summary>7 · 图片保存</summary>
+  <div class="card"><details><summary>8 · 图片保存</summary>
     <p><b>NovelAI 官网不会自动保存图片。</b>服务器不存任何生成结果，图只留在当前页面的 History 里；刷新或离开页面，全部消失，无法找回。官网的保存办法：</p>
     <ul>
       <li>图片下方的<b>保存图标</b>：单张下载（带生成参数的元数据；右键另存则不带）。</li>
@@ -324,22 +397,20 @@ pre code{background:none;padding:0}
     <p><b>本工具的做法：</b>每张图生成后立刻存进「图库」（本机浏览器），刷新、关掉都还在；还可以在「设置」里打开「生成后自动下载」。图库仍然只在这台设备上，喜欢的图请再保存一份到相册。</p>
   </details></div>
 
-  <div class="card"><details><summary>8 · 常见问题</summary>
+  <div class="card"><details><summary>9 · 常见问题</summary>
     <ul>
       <li><b>手、手指画坏</b>：多抽几张；让手少出镜（<code>hands behind back</code>、<code>upper body</code>）；官网的 Inpaint 可以只重画手。</li>
       <li><b>多出一个人</b>：加 <code>solo</code>，负面里加 <code>2girls, multiple views</code>。</li>
       <li><b>某个标签不起作用</b>：往前挪，或用 <code>{{ }}</code> / <code>1.3::tag::</code> 加强。</li>
       <li><b>背景一片白</b>：加具体场景，或 <code>-1::simple background::</code>。</li>
       <li><b>颜色发灰</b>：<code>-1::monochrome::</code>。</li>
-      <li><b>想保持同一个角色</b>：把外貌标签写全并固定不变；进阶用官网的 Vibe Transfer / Precise Reference。</li>
+      <li><b>想保持同一个角色</b>：把外貌标签写全并固定不变；更稳的办法是用「参照图 → 角色」，见第 5 节。</li>
     </ul>
-    <h3>学会之后，官网还有这些进阶功能</h3>
+    <h3>这个工具没有、需要去官网做的</h3>
     <ul>
-      <li><b>Enhance / Upscale</b>：对满意的图再精修、放大。</li>
-      <li><b>Image2Image</b>：上传一张图作为底稿。</li>
-      <li><b>Inpaint</b>：只重画涂抹的局部。</li>
-      <li><b>Vibe Transfer / Precise Reference</b>：参考一张图的画风或角色。</li>
-      <li><b>Director Tools</b>：去背景、线稿、改表情等。</li>
+      <li><b>Inpaint 局部重画</b>：涂抹一块区域只重画那里，修手最常用。</li>
+      <li><b>Upscale 纯放大</b>：不改内容的 4 倍放大。</li>
+      <li><b>画布编辑、角色位置摆放、超过 6 个角色、超过 4 张参照图</b>。</li>
     </ul>
   </details></div>
   <p class="mini">内容依据 NovelAI 官方文档（docs.novelai.net），核对于 2026 年 12 月。功能和价格以官网为准。</p>
@@ -398,6 +469,34 @@ pre code{background:none;padding:0}
       <button class="btn" id="v-use">沿用参数</button>
       <button class="btn bad" id="v-del">删除</button>
     </div>
+    <div class="acts">
+      <button class="btn" id="v-ref">作参照图</button>
+      <button class="btn" id="v-base">作底图</button>
+      <button class="btn" id="v-enh">精修放大</button>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <label class="l"><b>图片工具</b><span class="mini">结果存为新图 · 可能消耗 Anlas</span></label>
+      <div class="row">
+        <select id="v-tool">
+          <option value="lineart">转线稿</option>
+          <option value="sketch">转草图</option>
+          <option value="colorize">上色 / 重新上色</option>
+          <option value="emotion">改表情</option>
+          <option value="declutter">去除杂物和文字</option>
+          <option value="bg-removal">去背景（消耗较多）</option>
+        </select>
+        <button class="btn pri" id="v-run" style="flex:none">运行</button>
+      </div>
+      <select id="v-emo" style="display:none;margin-top:8px">
+        <option value="neutral">平静</option><option value="happy">开心</option><option value="sad">难过</option><option value="angry">生气</option>
+        <option value="scared">害怕</option><option value="surprised">惊讶</option><option value="tired">疲惫</option><option value="excited">兴奋</option>
+        <option value="nervous">紧张</option><option value="thinking">思考</option><option value="confused">困惑</option><option value="shy">害羞</option>
+        <option value="disgusted">嫌弃</option><option value="smug">得意</option><option value="bored">无聊</option><option value="laughing">大笑</option>
+        <option value="irritated">烦躁</option><option value="embarrassed">尴尬</option><option value="worried">担心</option><option value="love">心动</option>
+        <option value="determined">坚定</option><option value="hurt">受伤</option><option value="playful">俏皮</option>
+      </select>
+      <div class="kv" id="v-tmsg"></div>
+    </div>
     <div class="kv" id="v-info"></div>
   </div>
 </div>
@@ -446,11 +545,13 @@ const TAGS=[
 ];
 
 /* ---------- state ---------- */
-const DEF={prompt:'',neg:'',uc:'heavy',w:832,h:1216,model:'nai-diffusion-5-full',steps:23,scale:5,sampler:'k_euler_ancestral',seed:'',quality:true,autodl:false};
+const DEF={prompt:'',neg:'',uc:'heavy',w:832,h:1216,model:'nai-diffusion-5-full',steps:23,scale:5,sampler:'k_euler_ancestral',seed:'',quality:true,autodl:false,chars:[],i2s:0.5,i2n:0};
 const S=Object.assign({},DEF,LS.get('nai_state',{}));
 const save=()=>LS.set('nai_state',S);
 const token=()=>LS.get('nai_token','');
-let busy=false, last=null, viewing=null, urls=[];
+let busy=false, last=null, viewing=null, urls=[], REFS=[], BASE=null, lastModel=null;
+const isV5=()=>S.model.startsWith('nai-diffusion-5'), isMed=()=>S.model.endsWith('-medium');
+const TYPES=[['character','角色 · 保持同一个角色'],['style','画风 · 模仿这张图的画风'],['character&style','角色 + 画风'],['outfit','服装（仅 V5）'],['vibe','氛围 Vibe（仅 V4.5，更便宜）']];
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -481,10 +582,16 @@ function syncForm(){
   $('#quality').checked=S.quality;$('#autodl').checked=S.autodl;
   $('#stepsv').textContent=S.steps;$('#scalev').textContent=S.scale;
   $$('#size button').forEach(b=>b.classList.toggle('on',+b.dataset.w===S.w&&+b.dataset.h===S.h));
+  const custom=!$('#size button.on');
+  $('#sizenote').style.display=custom?'':'none';
+  if(custom)$('#sizenote').textContent='当前是精修放大尺寸 '+S.w+'×'+S.h+'。点上面任一画幅可恢复普通尺寸。';
+  $('#i2s').value=S.i2s;$('#i2n').value=S.i2n;$('#i2sv').textContent=S.i2s;$('#i2nv').textContent=S.i2n;
+  if(lastModel!==S.model){lastModel=S.model;renderRefs()}
+  updateCost();
   const med=S.model.endsWith('-medium');
   $('#steps').disabled=med;$('#sampler').disabled=med;$('#uc').disabled=med;$('#neg').disabled=med;
   if(med)$('#stepsv').textContent='14（固定）';
-  $('#costnote').textContent=(S.model.includes('-5-')?'V5：Opus 订阅在此设置下不扣 Anlas，但会消耗 V5 用量条。':'V4.5：Opus 订阅在此设置下不扣 Anlas，也没有用量限制。')+' 其它订阅档每张图会扣少量 Anlas。'+(med?' 中等消耗模式固定 14 步、不支持负面提示词。':'');
+  $('#costnote').textContent=(S.model.startsWith('nai-diffusion-5')?'V5：Opus 订阅在此设置下不扣 Anlas，但会消耗 V5 用量条。':'V4.5：Opus 订阅在此设置下不扣 Anlas，也没有用量限制。')+' 其它订阅档每张图会扣少量 Anlas。'+(med?' 中等消耗模式固定 14 步、不支持负面提示词和参照图。':'');
   $('#needtoken').style.display=token()?'none':'';
   $('#hsub').textContent=MODELNAME[S.model]||'';
 }
@@ -495,6 +602,7 @@ $('#seed').addEventListener('input',e=>{S.seed=e.target.value.replace(/\D/g,'');
 bind('#uc','uc','change');bind('#model','model','change');bind('#sampler','sampler','change');
 bind('#steps','steps','input',t=>+t.value);bind('#scale','scale','input',t=>+t.value);
 bind('#quality','quality','change');bind('#autodl','autodl','change');
+bind('#i2s','i2s','input',t=>+t.value);bind('#i2n','i2n','input',t=>+t.value);
 $('#size').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.w=+b.dataset.w;S.h=+b.dataset.h;save();syncForm()});
 $('#seedclr').onclick=()=>{S.seed='';save();syncForm()};
 $('#clr').onclick=()=>{S.prompt='';save();syncForm()};
@@ -547,16 +655,56 @@ async function makeThumb(blob){
   }catch(e){return blob}
 }
 
+const mkCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result.slice(f.result.indexOf(',')+1));f.onerror=()=>rej(new Error('读取图片失败'));f.readAsDataURL(blob)});
+async function sha(blob){
+  try{const d=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  catch(e){return blob.size.toString(16)+'x'+Math.random().toString(16).slice(2)}
+}
+function draw(bm,w,h,cover,type,q){
+  const c=mkCanvas(w,h),x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,w,h);
+  const s=(cover?Math.max:Math.min)(w/bm.width,h/bm.height),dw=bm.width*s,dh=bm.height*s;
+  x.imageSmoothingQuality='high';x.drawImage(bm,(w-dw)/2,(h-dh)/2,dw,dh);
+  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('图片处理失败')),type||'image/png',q));
+}
+async function decode(blob){try{return await createImageBitmap(blob)}catch(e){throw new Error('无法读取这张图片，请换一张（建议 JPG 或 PNG）。')}}
+/* w,h given: cover-crop to exactly w×h. Otherwise: shrink so the long side ≤ max. */
+async function fitBlob(blob,w,h,max,type,q){
+  const bm=await decode(blob);
+  if(w&&h)return draw(bm,w,h,true,type,q);
+  const s=Math.min(1,max/Math.max(bm.width,bm.height));
+  return draw(bm,Math.max(1,Math.round(bm.width*s)),Math.max(1,Math.round(bm.height*s)),true,type,q);
+}
+const V5B=(()=>{const p=[],add=(w,a,b)=>{for(let h=a;h>=b;h-=64)p.push([w,h])};
+  add(256,4096,3328);add(320,3264,2752);add(384,2688,2368);add(448,2304,2112);add(512,2048,1856);add(576,1792,1664);
+  p.push([640,1600],[640,1536],[704,1472],[704,1408],[768,1344],[768,1280],[832,1216],[896,1152],[960,1088]);
+  return p.concat([[1024,1024]],p.slice().reverse().map(([w,h])=>[h,w]))})();
+async function prepV5(blob){
+  const bm=await decode(blob),lr=Math.log(bm.width/bm.height);let best=V5B[0],bd=1e9;
+  for(const s of V5B){const d=Math.abs(lr-Math.log(s[0]/s[1]));if(d<bd){bd=d;best=s}}
+  return draw(bm,best[0],best[1],true);
+}
+async function prepV45(blob){
+  const bm=await decode(blob),ra=bm.width/bm.height;let best=null,bd=1e9;
+  for(const s of [[1024,1536],[1536,1024],[1472,1472]]){const d=Math.abs(s[0]/s[1]-ra);if(d<bd){bd=d;best=s}}
+  return draw(bm,best[0],best[1],false);
+}
+
 /* ---------- IndexedDB ---------- */
 let dbp=null;
 function db(){
   return dbp||(dbp=new Promise((res,rej)=>{
-    const r=indexedDB.open('nai_pocket',1);
-    r.onupgradeneeded=()=>r.result.createObjectStore('images',{keyPath:'id',autoIncrement:true});
+    const r=indexedDB.open('nai_pocket',2);
+    r.onupgradeneeded=()=>{const d=r.result;
+      if(!d.objectStoreNames.contains('images'))d.createObjectStore('images',{keyPath:'id',autoIncrement:true});
+      if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv')};
     r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
   }));
 }
-async function tx(mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('images',mode);const rq=fn(t.objectStore('images'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+async function tx(mode,fn,store){store=store||'images';const d=await db();return new Promise((res,rej)=>{const t=d.transaction(store,mode);const rq=fn(t.objectStore(store));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const kvGet=k=>tx('readonly',s=>s.get(k),'kv').catch(()=>undefined);
+const kvSet=(k,v)=>tx('readwrite',s=>s.put(v,k),'kv').catch(()=>{});
+const kvDel=k=>tx('readwrite',s=>s.delete(k),'kv').catch(()=>{});
 const dbAdd=rec=>tx('readwrite',s=>s.add(rec));
 const dbGet=id=>tx('readonly',s=>s.get(id));
 const dbDel=id=>tx('readwrite',s=>s.delete(id));
@@ -570,17 +718,21 @@ async function dbList(){
 
 /* ---------- generate ---------- */
 function buildBody(seed){
-  const med=S.model.endsWith('-medium');
+  const med=isMed();
   const prompt=S.prompt.trim()+(S.quality?(QUALITY[S.model]||''):'');
-  const neg=med?'':[UC[S.uc],S.neg.trim()].filter(Boolean).join(', ');
-  const cap=t=>({use_coords:false,use_order:false,caption:{base_caption:t,char_captions:[]}});
+  let neg=med?UC.heavy:[UC[S.uc],S.neg.trim()].filter(Boolean).join(', ');
+  if(!/nsfw/i.test(S.prompt)&&(med||S.uc!=='none'))neg='nsfw, '+neg;
+  const chars=(S.chars||[]).filter(c=>c.p&&c.p.trim());
+  const ctr=[{x:.5,y:.5}];
   return {input:prompt,model:S.model,action:'generate',parameters:{
-    params_version:S.model.includes('-5-')?4:3,width:S.w,height:S.h,scale:S.scale,
+    params_version:isV5()?4:3,width:S.w,height:S.h,scale:S.scale,
     sampler:med?'k_euler_ancestral':S.sampler,steps:med?14:S.steps,seed,n_samples:1,
-    ucPreset:UCIDX[S.uc],qualityToggle:S.quality,sm:false,sm_dyn:false,dynamic_thresholding:false,controlnet_strength:1,
+    ucPreset:med?0:UCIDX[S.uc],qualityToggle:S.quality,sm:false,sm_dyn:false,dynamic_thresholding:false,controlnet_strength:1,
     legacy:false,add_original_image:false,cfg_rescale:0,noise_schedule:'karras',legacy_v3_extend:false,uncond_scale:1,
     negative_prompt:neg,prompt,reference_image_multiple:[],reference_information_extracted_multiple:[],reference_strength_multiple:[],
-    extra_noise_seed:seed,v4_prompt:cap(prompt),v4_negative_prompt:cap(neg)}};
+    extra_noise_seed:seed,
+    v4_prompt:{use_coords:false,use_order:chars.length>0,caption:{base_caption:prompt,char_captions:chars.map(c=>({char_caption:c.p.trim(),centers:ctr}))}},
+    v4_negative_prompt:{use_coords:false,use_order:false,caption:{base_caption:neg,char_captions:chars.map(c=>({char_caption:med?'':(c.uc||'').trim(),centers:ctr}))}}}};
 }
 function explain(status,msg){
   const m={400:'请求参数有问题。检查提示词里的括号、:: 是否成对。',401:'Token 无效或已过期。请到「设置」重新填写。',
@@ -589,40 +741,112 @@ function explain(status,msg){
   return (m[status]||'请求失败。')+'\n（'+status+(msg?' · '+msg:'')+'）';
 }
 function showErr(t){const b=$('#errbox');b.style.display=t?'':'none';b.textContent=t||''}
+function phase(t){const e=$('#resbody .ph span');if(e)e.textContent=t}
+async function post(path,body){
+  const h={Authorization:'Bearer '+token()};let payload=body;
+  if(!(body instanceof FormData)){h['Content-Type']='application/json';payload=JSON.stringify(body)}
+  let r;
+  try{r=await fetch(API+path,{method:'POST',headers:h,body:payload})}
+  catch(e){throw new Error('连接不上 NovelAI 服务器。请检查网络（部分地区需要代理）。')}
+  if(!r.ok){let msg='';try{const j=await r.json();msg=j.message||''}catch(e){}throw new Error(explain(r.status,msg))}
+  return new Uint8Array(await r.arrayBuffer());
+}
+async function vibeEncode(r){
+  const key='vibe:'+await sha(r.blob)+':'+r.ie+':'+S.model;
+  const hit=await kvGet(key);if(hit)return hit;
+  phase('正在编码氛围图（首次每张 2 Anlas）…');
+  const raw=await post('/ai/encode-vibe',{image:await b64(await fitBlob(r.blob,0,0,1536)),information_extracted:r.ie,model:S.model});
+  if(!raw.length)throw new Error('氛围图编码失败：服务器返回为空。');
+  const enc=await b64(new Blob([raw]));await kvSet(key,enc);return enc;
+}
+function refCaption(r){
+  if(isV5()){
+    if(r.type==='outfit')return 'costume';
+    if(r.type==='character'&&r.outfit)return 'character_mainoutfit';
+    if(r.type==='character&style'&&!r.outfit)return 'character&style_anyoutfit';
+  }
+  return r.type;
+}
+function checkAdvanced(){
+  const vib=REFS.filter(r=>r.type==='vibe'),pre=REFS.filter(r=>r.type!=='vibe');
+  if(REFS.length&&isMed())return '「V5 Full 中等消耗」不支持参照图。请换成 V5 Full，或先移除参照图。';
+  if(vib.length&&pre.length)return '氛围 Vibe 不能和其它类型的参照图一起用。请只保留一种。';
+  if(vib.length&&isV5())return '氛围 Vibe 只支持 V4.5。请把模型换成 V4.5，或把参照类型改成「画风」。';
+  if(pre.some(r=>r.type==='outfit')&&!isV5())return '「服装」参照只支持 V5。请换成 V5，或改用其它参照类型。';
+  return '';
+}
 async function generate(){
   if(busy)return;
   if(!token()){toast('请先填写 API Token');go('set');return}
   if(!S.prompt.trim()){toast('先写点提示词，或点「示例」');go('gen');return}
-  go('gen');busy=true;showErr('');
+  go('gen');
+  const bad=checkAdvanced();if(bad){showErr(bad);window.scrollTo({top:0,behavior:'smooth'});return}
+  busy=true;showErr('');
   const seed=S.seed?Math.min(+S.seed,4294967295):Math.floor(Math.random()*4294967295);
-  const body=buildBody(seed);
+  const body=buildBody(seed),p=body.parameters,v5=isV5();
   $('#go').disabled=true;$('#go').textContent='生成中…';
   $('#result').classList.add('on');$('#resacts').style.display='none';$('#resinfo').textContent='';
-  $('#resbody').innerHTML='<div class="ph" style="aspect-ratio:'+S.w+'/'+S.h+'"><div class="spin"></div><span>正在生成，通常需要 5–30 秒</span></div>';
+  $('#resbody').innerHTML='<div class="ph" style="aspect-ratio:'+S.w+'/'+S.h+'"><div class="spin"></div><span>正在准备…</span></div>';
   window.scrollTo({top:0,behavior:'smooth'});
   try{
-    let r;
-    try{r=await fetch(API+'/ai/generate-image',{method:'POST',headers:{Authorization:'Bearer '+token(),'Content-Type':'application/json'},body:JSON.stringify(body)})}
-    catch(e){throw new Error('连接不上 NovelAI 服务器。请检查网络（部分地区需要代理）。')}
-    if(!r.ok){let msg='';try{const j=await r.json();msg=j.message||''}catch(e){}throw new Error(explain(r.status,msg))}
-    let u8=new Uint8Array(await r.arrayBuffer());
+    const vib=REFS.filter(r=>r.type==='vibe'),pre=REFS.filter(r=>r.type!=='vibe');
+    let basePng=null;
+    if(BASE){
+      basePng=await fitBlob(BASE.blob,S.w,S.h);
+      body.action='img2img';p.strength=S.i2s;p.noise=S.i2n;
+    }
+    if(vib.length){
+      const encs=[];for(const r of vib)encs.push(await vibeEncode(r));
+      let st=vib.map(r=>r.strength);const sum=st.reduce((a,b)=>a+Math.abs(b),0);if(sum>1)st=st.map(x=>x/sum);
+      p.reference_image_multiple=encs;p.reference_strength_multiple=st;
+      delete p.reference_information_extracted_multiple;p.normalize_reference_strength_multiple=true;
+    }
+    let send=body;
+    if(pre.length){
+      phase('正在处理参照图…');
+      const imgs=[];for(const r of pre)imgs.push(await(v5?prepV5(r.blob):prepV45(r.blob)));
+      p.director_reference_descriptions=pre.map(r=>({caption:{base_caption:refCaption(r),char_captions:[]},legacy_uc:false}));
+      p.director_reference_information_extracted=pre.map(()=>1);
+      p.director_reference_strength_values=pre.map(r=>r.strength);
+      p.director_reference_secondary_strength_values=pre.map(r=>v5?0:+(1-r.fidelity).toFixed(2));
+      if(v5){
+        const fd=new FormData();
+        if(basePng){p.image_cache_secret_key=await sha(basePng);p.image='image';fd.append('image',basePng,'blob')}
+        p.director_reference_images_cached=[];
+        for(let i=0;i<imgs.length;i++){fd.append('director_ref_'+i,imgs[i],'blob');p.director_reference_images_cached.push({cache_secret_key:await sha(imgs[i]),data:'director_ref_'+i})}
+        fd.append('request',new Blob([JSON.stringify(body)],{type:'application/json'}),'blob');
+        send=fd;
+      }else{
+        p.director_reference_images=[];for(const b of imgs)p.director_reference_images.push(await b64(b));
+        if(basePng)p.image=await b64(basePng);
+      }
+    }else if(basePng)p.image=await b64(basePng);
+    phase('正在生成，通常需要 5–30 秒');
+    let u8=await post('/ai/generate-image',send);
     if(!isPng(u8))u8=await unzipFirst(u8);
     const blob=new Blob([u8],{type:'image/png'});
     const rec={blob,thumb:await makeThumb(blob),ts:Date.now(),seed,prompt:S.prompt.trim(),neg:S.neg.trim(),uc:S.uc,model:S.model,
-      w:S.w,h:S.h,steps:body.parameters.steps,scale:S.scale,sampler:body.parameters.sampler,quality:S.quality};
+      w:S.w,h:S.h,steps:p.steps,scale:S.scale,sampler:p.sampler,quality:S.quality,
+      extra:[pre.length?'参照图×'+pre.length:'',vib.length?'氛围×'+vib.length:'',BASE?'图生图 '+S.i2s:'',p.v4_prompt.caption.char_captions.length?'角色×'+p.v4_prompt.caption.char_captions.length:''].filter(Boolean).join(' · ')};
     let stored=true;
     try{rec.id=await dbAdd(rec)}catch(e){stored=false}
     last=rec;
     const url=URL.createObjectURL(blob);urls.push(url);
     $('#resbody').innerHTML='<img alt="生成结果" src="'+url+'">';
-    $('#resinfo').innerHTML='种子 <b>'+seed+'</b> · '+esc(MODELNAME[rec.model])+' · '+rec.w+'×'+rec.h+(stored?' · <span style="color:var(--ok)">已存入图库</span>':' · <span style="color:var(--bad)">图库写入失败，请手动保存</span>');
+    $('#resinfo').innerHTML='种子 <b>'+seed+'</b> · '+esc(MODELNAME[rec.model])+' · '+rec.w+'×'+rec.h+(rec.extra?' · '+esc(rec.extra):'')+(stored?' · <span style="color:var(--ok)">已存入图库</span>':' · <span style="color:var(--bad)">图库写入失败，请手动保存</span>')+'<span id="bal"></span>';
     $('#resacts').style.display='';
     if(S.autodl)download(rec);
+    balance().then(t=>{const e=$('#bal');if(e&&t)e.textContent=' · '+t});
   }catch(e){
     $('#result').classList.remove('on');showErr(e.message||String(e));
   }finally{
     busy=false;$('#go').disabled=false;$('#go').textContent='生成';
   }
+}
+async function balance(){
+  try{const r=await fetch(API+'/user/subscription',{headers:{Authorization:'Bearer '+token()}});if(!r.ok)return '';
+    const j=await r.json(),t=j.trainingStepsLeft||{};let s='Anlas 余额 '+((t.fixedTrainingStepsLeft||0)+(t.purchasedTrainingSteps||0));
+    if(j.usage&&typeof j.usage.percent==='number')s+=' · V5 用量条 '+j.usage.percent+'%';return s}catch(e){return ''}
 }
 $('#go').onclick=generate;
 
@@ -660,7 +884,8 @@ function openViewer(r){
   $('#v-time').textContent=new Date(r.ts).toLocaleString('zh-CN');
   $('#v-info').innerHTML='<b>提示词</b><br><span class="mono">'+esc(r.prompt)+'</span><br><br>'+
     (r.neg?'<b>追加的负面</b><br><span class="mono">'+esc(r.neg)+'</span><br><br>':'')+
-    esc(MODELNAME[r.model]||r.model)+' · '+r.w+'×'+r.h+' · '+r.steps+' 步 · 引导 '+r.scale+' · 种子 '+r.seed;
+    esc(MODELNAME[r.model]||r.model)+' · '+r.w+'×'+r.h+' · '+r.steps+' 步 · 引导 '+r.scale+' · 种子 '+r.seed+(r.extra?'<br>'+esc(r.extra):'')+(r.tool?'<br>图片工具：'+esc(r.tool):'');
+  $('#v-tmsg').textContent='';
   $('#v-del').style.display=r.id?'':'none';
   $('#viewer').classList.add('on');
 }
@@ -670,6 +895,108 @@ $('#v-save').onclick=()=>viewing&&saveToPhone(viewing);
 $('#v-use').onclick=()=>{const r=viewing;if(!r)return;Object.assign(S,{prompt:r.prompt,neg:r.neg||'',uc:r.uc||'heavy',model:MODELNAME[r.model]?r.model:S.model,w:r.w,h:r.h,
   steps:Math.min(28,Math.max(10,r.steps)),scale:r.scale,sampler:r.sampler,seed:String(r.seed),quality:r.quality!==false});save();closeViewer();go('gen');toast('已填入这张图的参数和种子')};
 $('#v-del').onclick=async()=>{if(!viewing||!viewing.id)return;if(confirm('删除这张图？')){await dbDel(viewing.id);closeViewer();renderGallery();toast('已删除')}};
+
+/* ---------- references / base image / characters ---------- */
+const refMax=r=>r.type==='vibe'?1:(isV5()?5:1);
+const saveRefs=()=>kvSet('refs',REFS.map(({url,...r})=>r));
+function renderRefs(){
+  const v5=isV5();
+  $('#reflist').innerHTML=REFS.map((r,i)=>{
+    const mx=refMax(r);if(r.strength>mx)r.strength=mx;
+    const pre=r.type!=='vibe',ch=r.type==='character'||r.type==='character&style';
+    return '<div class="ref" data-i="'+i+'"><img alt="" src="'+r.url+'"><div class="rb">'+
+      '<select data-k="type">'+TYPES.map(([v,l])=>'<option value="'+v+'"'+(v===r.type?' selected':'')+'>'+l+'</option>').join('')+'</select>'+
+      '<label class="l"><span>强度</span><b>'+r.strength+'</b></label><input type="range" data-k="strength" min="0" max="'+mx+'" step="0.05" value="'+r.strength+'">'+
+      (pre&&v5&&ch?'<div class="sw"><span>沿用参照图的服装</span><input type="checkbox" data-k="outfit"'+(r.outfit?' checked':'')+'></div>':'')+
+      (pre&&!v5?'<label class="l"><span>贴合度 Fidelity</span><b>'+r.fidelity+'</b></label><input type="range" data-k="fidelity" min="0" max="1" step="0.05" value="'+r.fidelity+'">':'')+
+      (!pre?'<label class="l"><span>信息提取量</span><b>'+r.ie+'</b></label><input type="range" data-k="ie" min="0.1" max="1" step="0.05" value="'+r.ie+'">':'')+
+      '<button class="btn sm bad" data-k="del" style="align-self:flex-start">移除</button></div></div>'}).join('');
+  $('#refn').textContent=REFS.length?'· 已选 '+REFS.length+' 张':'';
+  $('#refadd').style.display=REFS.length>=4?'none':'';
+}
+function addRef(blob,type){
+  if(REFS.length>=4){toast('最多 4 张参照图');return false}
+  REFS.push({blob,type:type||'character',strength:1,fidelity:1,outfit:false,ie:1,url:URL.createObjectURL(blob)});
+  saveRefs();renderRefs();updateCost();$('#refd').open=true;return true;
+}
+$('#refadd').onclick=()=>$('#reffile').click();
+$('#reffile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{addRef(await fitBlob(f,0,0,2048,'image/jpeg',.95))}catch(err){toast(err.message)}};
+$('#reflist').addEventListener('input',e=>{const t=e.target,d=t.closest('.ref');if(!d||t.type!=='range')return;
+  const r=REFS[+d.dataset.i];r[t.dataset.k]=+t.value;t.previousElementSibling.querySelector('b').textContent=t.value});
+$('#reflist').addEventListener('change',e=>{const t=e.target,d=t.closest('.ref');if(!d)return;const r=REFS[+d.dataset.i];
+  if(t.dataset.k==='type'){r.type=t.value;r.outfit=t.value==='character&style';r.strength=t.value==='vibe'?0.6:1;renderRefs();updateCost()}
+  if(t.dataset.k==='outfit')r.outfit=t.checked;
+  saveRefs()});
+$('#reflist').addEventListener('click',e=>{const t=e.target.closest('[data-k=del]');if(!t)return;const i=+t.closest('.ref').dataset.i;
+  URL.revokeObjectURL(REFS[i].url);REFS.splice(i,1);saveRefs();renderRefs();updateCost()});
+
+function renderBase(){
+  $('#basebox').innerHTML=BASE?'<div class="basebox"><img alt="" src="'+BASE.url+'"><button class="btn sm bad" id="basedel">移除底图</button></div>':'';
+  $('#baseadd').textContent=BASE?'更换底图':'选择底图';
+  $('#basen').textContent=BASE?'· 已启用':'';
+}
+function setBase(blob){
+  if(BASE)URL.revokeObjectURL(BASE.url);
+  BASE=blob?{blob,url:URL.createObjectURL(blob)}:null;
+  blob?kvSet('base',blob):kvDel('base');renderBase();updateCost();
+}
+$('#baseadd').onclick=()=>$('#basefile').click();
+$('#basefile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{setBase(await fitBlob(f,0,0,2048,'image/jpeg',.95))}catch(err){toast(err.message)}};
+$('#basebox').addEventListener('click',e=>{if(e.target.id==='basedel')setBase(null)});
+
+function renderChars(){
+  $('#charlist').innerHTML=S.chars.map((c,i)=>'<div class="chr" data-i="'+i+'"><label class="l"><b>角色 '+(i+1)+'</b><button class="btn sm bad" data-k="del">移除</button></label>'+
+    '<textarea data-k="p" placeholder="girl, long hair, red eyes, school uniform" autocapitalize="off" spellcheck="false">'+esc(c.p||'')+'</textarea>'+
+    '<input type="text" data-k="uc" placeholder="这个角色不想要的内容（可留空）" autocapitalize="off" value="'+esc(c.uc||'')+'"></div>').join('');
+  const n=S.chars.filter(c=>c.p&&c.p.trim()).length;$('#charn').textContent=n?'· '+n+' 个':'';
+  $('#charadd').style.display=S.chars.length>=6?'none':'';
+}
+$('#charadd').onclick=()=>{S.chars.push({p:'',uc:''});save();renderChars()};
+$('#charlist').addEventListener('input',e=>{const t=e.target,d=t.closest('.chr');if(!d||!t.dataset.k)return;S.chars[+d.dataset.i][t.dataset.k]=t.value;save()});
+$('#charlist').addEventListener('click',e=>{const t=e.target.closest('[data-k=del]');if(!t)return;S.chars.splice(+t.closest('.chr').dataset.i,1);save();renderChars()});
+
+function updateCost(){
+  const pre=REFS.filter(r=>r.type!=='vibe').length,vib=REFS.length-pre,items=[];
+  if(pre)items.push('参照图 '+pre+' 张：每生成一张图额外 '+pre*5+' Anlas');
+  if(vib)items.push('氛围 Vibe '+vib+' 张：首次编码每张 2 Anlas，之后本机有缓存不再收费');
+  if(BASE)items.push('图生图：按尺寸和改动幅度扣 Anlas');
+  if(S.w*S.h>1048576)items.push('大尺寸（'+S.w+'×'+S.h+'）：按尺寸扣 Anlas');
+  const warn=checkAdvanced();
+  const n=$('#paynote');n.style.display=(items.length||warn)?'':'none';
+  n.innerHTML=(items.length?'<b>本次生成会消耗 Anlas</b>（Opus 也一样）<br>· '+items.join('<br>· '):'')+(warn?(items.length?'<br>':'')+'<span style="color:var(--bad)">'+esc(warn)+'</span>':'');
+}
+
+/* ---------- viewer: reuse & tools ---------- */
+$('#v-ref').onclick=async()=>{const r=viewing;if(!r)return;
+  try{if(addRef(await fitBlob(r.blob,0,0,2048,'image/jpeg',.95))){closeViewer();go('gen');toast('已加入参照图，默认类型为「角色」')}}catch(e){toast(e.message)}};
+$('#v-base').onclick=()=>{const r=viewing;if(!r)return;setBase(r.blob);$('#based').open=true;closeViewer();go('gen');toast('已设为底图')};
+$('#v-enh').onclick=()=>{const r=viewing;if(!r)return;
+  const f=Math.min(1.5,Math.sqrt(3047424/(r.w*r.h)));
+  Object.assign(S,{prompt:r.prompt||S.prompt,neg:r.neg||'',w:Math.floor(r.w*f/64)*64,h:Math.floor(r.h*f/64)*64,i2s:0.4,i2n:0,seed:''});save();
+  setBase(r.blob);$('#based').open=true;closeViewer();go('gen');toast('已设为底图并放大 1.5 倍，点「生成」开始精修')};
+$('#v-tool').onchange=e=>{$('#v-emo').style.display=e.target.value==='emotion'?'':'none'};
+$('#v-run').onclick=async()=>{
+  const r=viewing;if(!r||busy)return;
+  if(!token()){toast('请先填写 API Token');return}
+  const type=$('#v-tool').value,label=$('#v-tool').selectedOptions[0].textContent+(type==='emotion'?'（'+$('#v-emo').selectedOptions[0].textContent+'）':'');
+  const msg=$('#v-tmsg'),btn=$('#v-run');busy=true;btn.disabled=true;msg.textContent='正在处理，通常需要 10–40 秒…';
+  try{
+    const bm=await decode(r.blob);
+    const body={req_type:type,width:bm.width,height:bm.height,image:await b64(await fitBlob(r.blob,0,0,4096))};
+    if(type==='emotion'){body.prompt=$('#v-emo').value+';;';body.defry=0}
+    if(type==='colorize'){body.prompt='';body.defry=0}
+    let u8=await post('/ai/augment-image',body);
+    if(!isPng(u8))u8=await unzipFirst(u8);
+    const blob=new Blob([u8],{type:'image/png'});
+    const rec={blob,thumb:await makeThumb(blob),ts:Date.now(),seed:r.seed,prompt:r.prompt,neg:r.neg,uc:r.uc,model:r.model,w:bm.width,h:bm.height,
+      steps:r.steps,scale:r.scale,sampler:r.sampler,quality:r.quality,tool:label};
+    try{rec.id=await dbAdd(rec)}catch(e){}
+    closeViewer();openViewer(rec);$('#v-tmsg').textContent='完成，已存入图库。';renderGallery();
+  }catch(e){msg.innerHTML='<span style="color:var(--bad)">'+esc(e.message||String(e))+'</span>'}
+  finally{busy=false;btn.disabled=false}
+};
 
 /* ---------- settings ---------- */
 async function testToken(){
@@ -689,7 +1016,13 @@ $('#tdel').onclick=()=>{if(confirm('从这台设备删除已保存的 Token？')
 $('#persist').onclick=async()=>{try{const ok=navigator.storage&&navigator.storage.persist&&await navigator.storage.persist();toast(ok?'已开启持久存储':'浏览器没有批准，添加到主屏幕后再试')}catch(e){toast('此浏览器不支持')}};
 
 /* ---------- init ---------- */
-buildTags();$('#token').value=token();syncForm();
+if(!Array.isArray(S.chars))S.chars=[];
+buildTags();$('#token').value=token();renderBase();renderChars();syncForm();
+(async()=>{
+  const rs=await kvGet('refs');if(Array.isArray(rs)){REFS=rs.filter(r=>r&&r.blob).map(r=>({...r,url:URL.createObjectURL(r.blob)}));renderRefs()}
+  const b=await kvGet('base');if(b){BASE={blob:b,url:URL.createObjectURL(b)};renderBase()}
+  updateCost();
+})();
 go(token()?(LS.get('nai_tab','gen')):'guide');
 </script>
 </body>
