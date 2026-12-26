@@ -117,7 +117,17 @@ details[open]>summary::after{content:"－"}
 #toast.on{opacity:1;transform:translateX(-50%)}
 
 .tagprev{position:sticky;top:calc(52px + var(--sat));z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:12px;
-  font-size:12.5px;max-height:84px;overflow:auto}
+  font-size:12.5px}
+.tagprev #tagprev{max-height:58px;overflow:auto;margin-top:7px;overflow-wrap:anywhere}
+.tagto{display:flex;align-items:center;gap:8px}
+.tagto label{flex:none}
+.tagto select{flex:1;min-height:36px;padding-top:0;padding-bottom:0}
+#tagq{width:100%;margin-bottom:10px}
+.tagnav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.tagnav button{flex:none;min-height:32px;padding:0 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:12.5px;white-space:nowrap}
+#taglib .card{scroll-margin-top:calc(170px + var(--sat))}
+#taglib h4{font-size:12px;color:var(--dim);font-weight:600;margin:12px 2px 7px}
+#taglib .tnote{font-size:12px;color:var(--dim);margin:0 2px 4px}
 .tagprev .mono{color:var(--acc)}
 table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -163,7 +173,7 @@ summary em{font-style:normal;color:var(--acc);font-size:12.500px;margin-left:4px
     <label class="l"><b>提示词</b><span>想画什么（英文标签，逗号分隔）</span></label>
     <textarea id="prompt" placeholder="例如：1girl, solo, silver hair, blue eyes, school uniform, smile, cherry blossoms, upper body" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
     <div class="row" style="margin-top:8px">
-      <button class="btn sm" data-go="tags">＋ 从中文标签库选</button>
+      <button class="btn sm" data-go="tags">＋ 从提示词词典选</button>
       <button class="btn sm" id="ex">示例</button>
       <button class="btn sm" id="clr">清空</button>
     </div>
@@ -250,9 +260,15 @@ summary em{font-style:normal;color:var(--acc);font-size:12.500px;margin-left:4px
 
 <!-- ============ 标签库 ============ -->
 <section class="page" id="p-tags">
-  <div class="tagprev"><span class="mini">当前提示词：</span><span class="mono" id="tagprev">（空）</span></div>
-  <p class="mini">点一下加入提示词，再点一下移除。括号里是实际写入的英文标签。</p>
+  <div class="tagprev">
+    <div class="tagto"><label for="tagtarget" class="mini">加到</label><select id="tagtarget"></select></div>
+    <div class="mono" id="tagprev">（空）</div>
+  </div>
+  <input type="text" inputmode="search" enterkeyhint="search" id="tagq" placeholder="搜中文或英文，例如：逆光、ponytail" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="tagnav" id="tagnav"></div>
+  <p class="mini" id="tagcount"></p>
   <div id="taglib"></div>
+  <div class="empty" id="tagempty" style="display:none">没有找到。换个词试试，或者用英文搜。</div>
 </section>
 
 <!-- ============ 图库 ============ -->
@@ -454,7 +470,7 @@ summary em{font-style:normal;color:var(--acc);font-size:12.500px;margin-left:4px
 
 <nav id="nav">
   <button data-tab="gen" class="on"><svg viewBox="0 0 24 24"><path d="M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path d="M19 16v4M17 18h4"/></svg>生成</button>
-  <button data-tab="tags"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/></svg>标签</button>
+  <button data-tab="tags"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/></svg>词典</button>
   <button data-tab="gal"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.500" cy="9" r="1.300"/></svg>图库</button>
   <button data-tab="guide"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 21V5M9 8h6M9 12h4"/></svg>教程</button>
   <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M19.100 4.900L17 7M7 17l-2.100 2.100"/></svg>设置</button>
@@ -528,20 +544,91 @@ const EXAMPLES=[
   '1boy, solo, black hair, short hair, golden eyes, armor, cape, holding sword, castle, dramatic lighting, from below, full body',
   '1girl, solo, cat ears, brown hair, twintails, green eyes, hoodie, sitting, cafe, window, rain, cozy, warm lighting, cup'];
 
-const TAGS=[
- ['主体与人数',['一个女孩|1girl','一个男孩|1boy','单人|solo','两个女孩|2girls','两个男孩|2boys','无人物（风景）|no humans','Q版|chibi','动物|animal','猫|cat','龙|dragon']],
- ['发型',['长发|long hair','短发|short hair','中长发|medium hair','双马尾|twintails','单马尾|ponytail','麻花辫|braid','丸子头|hair bun','波波头|bob cut','卷发|wavy hair','齐刘海|blunt bangs','呆毛|ahoge','披肩直发|straight hair']],
- ['发色',['黑发|black hair','棕发|brown hair','金发|blonde hair','银发|silver hair','白发|white hair','红发|red hair','粉发|pink hair','蓝发|blue hair','紫发|purple hair','绿发|green hair','渐变发色|gradient hair','挑染|streaked hair']],
- ['眼睛',['蓝眼|blue eyes','红眼|red eyes','绿眼|green eyes','金眼|yellow eyes','紫眼|purple eyes','棕眼|brown eyes','异色瞳|heterochromia','闭眼|closed eyes','眼镜|glasses']],
- ['表情',['微笑|smile','大笑|laughing','害羞脸红|blush','哭泣|crying','生气|angry','惊讶|surprised','无表情|expressionless','张嘴|open mouth','眨眼|one eye closed','得意|smug','困倦|sleepy','看向观众|looking at viewer','看向别处|looking away']],
- ['服装',['校服|school uniform','水手服|serafuku','连衣裙|dress','和服|kimono','旗袍|china dress','女仆装|maid','西装|suit','卫衣|hoodie','毛衣|sweater','T恤|t-shirt','衬衫|shirt','裙子|skirt','牛仔裤|jeans','铠甲|armor','斗篷|cape','风衣|trench coat','礼服|formal dress','睡衣|pajamas','泳装|swimsuit','运动服|sportswear']],
- ['配饰',['帽子|hat','蝴蝶结|bow','发带|hair ribbon','围巾|scarf','耳环|earrings','项链|necklace','手套|gloves','耳机|headphones','猫耳|cat ears','兽耳|animal ears','翅膀|wings','角|horns','尾巴|tail','花冠|flower crown','背包|backpack']],
- ['动作姿势',['站立|standing','坐着|sitting','躺着|lying','奔跑|running','行走|walking','跳跃|jumping','回头|looking back','挥手|waving','比耶|peace sign','双手背后|arms behind back','托腮|hand on own cheek','拿着书|holding book','拿着伞|holding umbrella','拿着剑|holding sword','拿着杯子|holding cup','弹吉他|playing guitar','吃东西|eating','伸懒腰|stretching']],
- ['构图视角',['半身|upper body','全身|full body','大头特写|portrait','特写|close-up','膝上|cowboy shot','远景|wide shot','俯视|from above','仰视|from below','侧面|from side','背影|from behind','荷兰角|dutch angle','景深虚化|depth of field','居中构图|centered','动态角度|dynamic angle']],
- ['场景',['室内|indoors','室外|outdoors','教室|classroom','卧室|bedroom','咖啡馆|cafe','图书馆|library','城市街道|city street','屋顶|rooftop','森林|forest','海边|beach','大海|ocean','花田|flower field','山|mountain','星空|starry sky','神社|shrine','城堡|castle','废墟|ruins','水下|underwater','雪地|snow','樱花|cherry blossoms','简单背景|simple background','白色背景|white background']],
- ['时间天气光线',['白天|day','夜晚|night','黄昏|sunset','清晨|sunrise','蓝天|blue sky','多云|cloudy sky','下雨|rain','下雪|snowing','月亮|full moon','逆光|backlighting','阳光|sunlight','光斑|lens flare','戏剧光|dramatic lighting','暖色光|warm lighting','霓虹灯|neon lights','体积光|light rays','阴影|shadow']],
- ['画风与质感',['水彩|watercolor (medium)','素描|sketch','线稿|lineart','厚涂|impasto','油画|oil painting (medium)','像素风|pixel art','赛璐璐平涂|flat color','黑白|monochrome','复古画风|retro artstyle','2014年画风|year 2014','视觉小说CG|visual novel cg','高复杂度|high complexity','低复杂度|low complexity','透明背景(V5)|transparent background','有景深|depthness']],
- ['氛围',['温馨|cozy','梦幻|dreamy','忧郁|melancholy','热闹|festival','神秘|mysterious','赛博朋克|cyberpunk','奇幻|fantasy','科幻|science fiction','蒸汽朋克|steampunk','恐怖|horror (theme)','夏天|summer','秋天|autumn','冬天|winter','春天|spring (season)']]
+const DICT=[
+ {id:"syntax",name:"语法",note:"写法模板。加进去以后，回到生成页把里面的 tag 换成你要的词。权重常用 0.5 到 2。",groups:[
+  ["权重","1.5::tag::|加强一个词;0.5::tag::|减弱一个词;-1::tag::|反向排除"],
+  ["角色互动","source#hug|动作发出方;target#hug|动作承受方;mutual#holding hands|双方一起做"],
+  ["其他","artist:name|指定画师画风;Text: hello|在画面里写字，放最后;{tag}|旧写法：加强;[tag]|旧写法：减弱"]]},
+ {id:"style",name:"质量与画风",groups:[
+  ["质量词","masterpiece|杰作;best quality|最佳质量;amazing quality|惊艳质量;very aesthetic|很有美感;absurdres|超高分辨率;highres|高分辨率;no text|无文字;extremely detailed|极致细节;detailed background|精细背景"],
+  ["画风与媒介","anime coloring|动画上色;flat color|平涂;cel shading|赛璐璐;painterly|厚涂感;watercolor (medium)|水彩;oil painting (medium)|油画;traditional media|手绘质感;sketch|草图;lineart|线稿;monochrome|单色;greyscale|灰度;pixel art|像素画;3d|三维;realistic|写实;photorealistic|照片级写实;chibi|Q版;retro artstyle|复古画风;1990s (style)|90年代画风;official art|官方画风;concept art|概念设计;game cg|游戏CG;impasto|厚涂"],
+  ["年代与分级","year 2024|2024年风格;year 2020|2020年风格;year 2015|2015年风格;year 2010|2010年风格;rating:general|全年龄;rating:sensitive|轻微敏感;year 2014|2014年风格"],
+  ["V5 专用","high complexity|高复杂度，普通图推荐;ultra complexity|超高复杂度;medium complexity|中等复杂度;low complexity|低复杂度;depthness|阴影更有层次;has alpha|透明背景;alpha transparency|半透明效果;meta:novel era|偏老的画风;meta:golden era|偏新的画风;visual novel art|视觉小说画风;visual novel cg|视觉小说CG;visual novel bg|视觉小说背景;visual novel sprite|视觉小说立绘;visual novel chibi|视觉小说Q版"]]},
+ {id:"artist",name:"画师风格",note:"写法是 artist:画师名，对画面影响很大。想混合两三位画师时给每位配权重，比如 1.2::artist:wlop::, 0.6::artist:ciloranko::。名字以 Danbooru 的画师标签为准，个别画师模型学得不深，效果要自己试。",groups:[
+  ["厚涂与光影","artist:wlop|厚涂，梦幻光影;artist:krenz|厚涂，结构扎实;artist:guweiz|厚涂，暗调写实;artist:sakimichan|半写实厚涂;artist:chen bin|厚涂，古风;artist:nixeu|半写实，冷峻;artist:ilya kuvshinov|半写实，简洁"],
+  ["清透明亮","artist:ask (askzy)|清透高光;artist:hiten (hitenkei)|透明感，光感强;artist:rei (sanbonzakura)|明亮光感;artist:torino aqua|水润通透;artist:kantoku|清新柔和，校园感;artist:tiv|甜美细腻;artist:shirabi|干净明快;artist:kuroboshi kouhaku|轻小说插画感;artist:atdan|干净线条，冷色"],
+  ["可爱柔和","artist:anmi|柔和水彩感;artist:mignon|柔软粉嫩;artist:modare|粉彩，圆润;artist:dsmile|梦幻粉彩;artist:40hara|软萌;artist:kedama milk|软萌，奶油色;artist:rurudo|可爱带暗色;artist:ke-ta|柔和，淡彩;artist:nardack|柔光，梦幻"],
+  ["鲜艳与潮流","artist:mika pikazo|高饱和，强烈色块;artist:lam (ramdayo)|鲜艳，潮流感;artist:sho (sho lwlw)|时尚，平面感;artist:yoneyama mai|动感，电影感光色;artist:rella|绚丽色彩;artist:redjuice|科技感，干净;artist:huke|高对比，金属质感;artist:quasarcake|霓虹，鲜亮"],
+  ["氛围与细节","artist:ciloranko|灰调，氛围感;artist:as109|低饱和，氛围感;artist:void 0|暗调，细腻;artist:fuzichoco|繁复细节，童话感;artist:demizu posuka|异想童话;artist:tsukushi akihito|绘本感;artist:mogumo|简洁，冷感;artist:ningen mame|柔和厚涂"],
+  ["经典与复古","artist:yoshida akihiko|低饱和，水彩质感;artist:amano yoshitaka|飘逸线条，梦幻;artist:alphonse mucha|新艺术装饰风;artist:range murata|复古未来;artist:abe yoshitoshi|粗粝素描感;artist:takeuchi takashi|视觉小说风;artist:tony taka|美少女游戏风;artist:toriyama akira|经典少年漫画"]]},
+ {id:"subject",name:"人数与主体",groups:[
+  ["人数","1girl|一个女生;1boy|一个男生;2girls|两个女生;2boys|两个男生;3girls|三个女生;multiple girls|多个女生;multiple boys|多个男生;solo|单人;solo focus|焦点在一人;no humans|没有人物;male focus|男性为主"],
+  ["年龄感","mature female|成熟女性;mature male|成熟男性;old man|老年男性;old woman|老年女性"],
+  ["种族特征","animal ears|兽耳;cat ears|猫耳;fox ears|狐耳;rabbit ears|兔耳;tail|尾巴;cat tail|猫尾;fox tail|狐尾;horns|角;pointy ears|尖耳;fangs|尖牙;wings|翅膀;angel wings|天使翅膀;feathered wings|羽翼;demon wings|恶魔翅膀;halo|光环"],
+  ["非人主体","animal|动物;cat|猫;dog|狗;bird|鸟;dragon|龙;robot|机器人;mecha|机甲;monster|怪物"]]},
+ {id:"camera",name:"取景与视角",groups:[
+  ["取景范围","close-up|特写;portrait|头像;upper body|上半身;cowboy shot|拍到大腿;full body|全身;lower body|下半身;wide shot|远景;feet out of frame|脚不入画;head out of frame|头不入画"],
+  ["拍摄角度","from above|俯视;from below|仰视;from side|侧面;from behind|背后;straight-on|正面平视;dutch angle|倾斜镜头;pov|第一人称;profile|侧脸;fisheye|鱼眼;foreshortening|透视夸张;dynamic angle|动感视角"],
+  ["视线","looking at viewer|看镜头;looking at another|看着对方;looking up|向上看;looking down|向下看;looking away|移开视线;looking back|回头看;looking to the side|看向一侧;looking afar|望向远方;eye contact|对视;closed eyes|闭眼"],
+  ["构图与背景","depth of field|景深;sense of depth|纵深感;blurry background|背景虚化;blurry foreground|前景虚化;bokeh|光斑;simple background|简单背景;white background|白色背景;black background|黑色背景;gradient background|渐变背景;transparent background|透明背景;letterboxed|电影黑边;symmetry|对称;negative space|留白;silhouette|剪影;reflection|倒影;multiple views|多视图;reference sheet|设定图;comic|漫画;centered|居中构图"]]},
+ {id:"light",name:"光线与色彩",groups:[
+  ["光线","backlighting|逆光;rim lighting|轮廓光;sunlight|阳光;moonlight|月光;dappled sunlight|斑驳阳光;light rays|光束;lens flare|镜头光晕;spotlight|聚光灯;cinematic lighting|电影感打光;dim lighting|昏暗;dark|暗;shade|阴影处;shadow|投影;chiaroscuro|强烈明暗;high contrast|高对比;glowing|发光;neon lights|霓虹灯;light particles|光粒子;sparkle|闪光;dramatic lighting|戏剧光;warm lighting|暖色光"],
+  ["色彩","colorful|色彩丰富;pastel colors|粉彩色;muted color|低饱和;limited palette|有限配色;neon palette|霓虹配色;sepia|棕褐色调;spot color|局部彩色;blue theme|蓝色调;red theme|红色调;pink theme|粉色调;green theme|绿色调;purple theme|紫色调;yellow theme|黄色调"]]},
+ {id:"hair",name:"头发",groups:[
+  ["长度","very short hair|很短;short hair|短发;medium hair|中长发;long hair|长发;very long hair|很长;absurdly long hair|极长;bald|光头"],
+  ["发型","ponytail|马尾;high ponytail|高马尾;low ponytail|低马尾;side ponytail|侧马尾;twintails|双马尾;low twintails|低双马尾;braid|辫子;single braid|单辫;twin braids|双辫;french braid|法式辫;side braid|侧辫;hair bun|丸子头;double bun|双丸子;bob cut|波波头;hime cut|公主切;pixie cut|精灵短发;half updo|半扎发;wavy hair|波浪发;curly hair|卷发;straight hair|直发;messy hair|凌乱;spiked hair|刺猬头;drill hair|钻头卷;ahoge|呆毛;wet hair|湿发;floating hair|飘动的头发;hair over shoulder|头发搭在肩前"],
+  ["刘海与鬓发","bangs|刘海;blunt bangs|齐刘海;parted bangs|分开的刘海;swept bangs|斜刘海;asymmetrical bangs|不对称刘海;crossed bangs|交叉刘海;hair between eyes|眼间碎发;hair over one eye|遮住一只眼;sidelocks|鬓发;asymmetrical hair|不对称发型;forehead|露额头"],
+  ["发色","black hair|黑发;brown hair|棕发;blonde hair|金发;white hair|白发;grey hair|灰发;red hair|红发;pink hair|粉发;orange hair|橙发;blue hair|蓝发;light blue hair|浅蓝发;aqua hair|青色发;green hair|绿发;purple hair|紫发;multicolored hair|多色发;two-tone hair|双色发;gradient hair|渐变发;streaked hair|挑染;colored inner hair|内层染色;colored tips|发尾染色;silver hair|银发"],
+  ["发饰","hair ornament|发饰;hair ribbon|发带;hair bow|蝴蝶结发饰;hairband|发箍;hairclip|发夹;hairpin|发簪;hair flower|头花;scrunchie|发圈;tiara|小皇冠;crown|皇冠;flower crown|花冠"]]},
+ {id:"face",name:"眼睛与脸",groups:[
+  ["瞳色","blue eyes|蓝眼;red eyes|红眼;green eyes|绿眼;brown eyes|棕眼;purple eyes|紫眼;yellow eyes|黄眼;aqua eyes|青色眼;pink eyes|粉眼;grey eyes|灰眼;black eyes|黑眼;orange eyes|橙眼;heterochromia|异色瞳"],
+  ["眼型","tsurime|吊眼，显凌厉;tareme|垂眼，显温柔;jitome|半睁的无语眼;sanpaku|三白眼;slit pupils|竖瞳;long eyelashes|长睫毛;half-closed eyes|半闭眼;narrowed eyes|眯眼;wide-eyed|睁大眼;one eye closed|眨一只眼"],
+  ["脸部特征","freckles|雀斑;mole under eye|泪痣;mole under mouth|嘴角痣;blush|脸红;makeup|化妆;lipstick|口红;eyeshadow|眼影;eyeliner|眼线;thick eyebrows|粗眉;scar on face|脸上伤疤;facial hair|胡须;beard|络腮胡;stubble|胡茬"]]},
+ {id:"expr",name:"表情",groups:[
+  ["开心","smile|微笑;light smile|浅笑;grin|咧嘴笑;laughing|大笑;happy|开心;:d|张嘴笑;smirk|坏笑;smug|得意;seductive smile|魅惑的笑"],
+  ["负面情绪","frown|皱眉;angry|生气;annoyed|烦躁;pout|撅嘴;sad|难过;crying|哭;tears|眼泪;scared|害怕;clenched teeth|咬牙"],
+  ["其他","expressionless|面无表情;serious|严肃;bored|无聊;sleepy|困;surprised|惊讶;embarrassed|尴尬害羞;shy|腼腆;nervous|紧张;sweat|出汗;sigh|叹气;open mouth|张嘴;closed mouth|闭嘴;parted lips|嘴唇微张;tongue out|吐舌"]]},
+ {id:"body",name:"身体",groups:[
+  ["体型","petite|娇小;slender|纤细;curvy|曲线明显;plump|丰满;muscular|肌肉发达;muscular female|肌肉女性;toned|紧实;abs|腹肌;broad shoulders|宽肩;long legs|长腿;thick thighs|粗大腿;narrow waist|细腰;wide hips|宽胯;tall female|高个女性"],
+  ["胸部","flat chest|平胸;small breasts|小;medium breasts|中等;large breasts|大;huge breasts|很大;cleavage|乳沟;underboob|下乳"],
+  ["肤色与露出","pale skin|白皙;tan|小麦色;dark skin|深肤色;dark-skinned female|深肤色女性;dark-skinned male|深肤色男性;tattoo|纹身;collarbone|锁骨;bare shoulders|露肩;bare arms|露手臂;bare legs|露腿;midriff|露腰;navel|露肚脐;barefoot|赤脚;body blush|身体泛红"],
+  ["指甲","long fingernails|长指甲;nail polish|指甲油;red nails|红指甲;black nails|黑指甲"]]},
+ {id:"cloth",name:"服装",groups:[
+  ["上装","shirt|衬衫;white shirt|白衬衫;collared shirt|有领衬衫;dress shirt|正装衬衫;t-shirt|T恤;blouse|女式衬衫;sweater|毛衣;turtleneck|高领;hoodie|卫衣;jacket|夹克;leather jacket|皮夹克;coat|大衣;trench coat|风衣;cardigan|开衫;vest|马甲;tank top|背心;crop top|短上衣;camisole|吊带;cape|披肩;cloak|斗篷"],
+  ["下装","skirt|裙子;pleated skirt|百褶裙;miniskirt|迷你裙;long skirt|长裙;pencil skirt|铅笔裙;pants|长裤;jeans|牛仔裤;shorts|短裤;short shorts|热裤;leggings|打底裤"],
+  ["连衣裙","dress|连衣裙;white dress|白裙;black dress|黑裙;sundress|吊带太阳裙;evening gown|晚礼服;wedding dress|婚纱;china dress|旗袍;sleeveless dress|无袖裙;strapless dress|抹胸裙;backless outfit|露背装;frilled dress|荷叶边裙;lace-trimmed dress|蕾丝边裙;formal dress|礼服"],
+  ["套装与制服","school uniform|校服;serafuku|水手服;suit|西装;business suit|职业套装;tuxedo|礼服;formal|正装;casual|便装;maid|女仆装;kimono|和服;yukata|浴衣;hanfu|汉服;chinese clothes|中式服装;japanese clothes|日式服装;military uniform|军装;armor|盔甲;nun|修女;miko|巫女;nurse|护士;police|警察;gothic lolita|哥特洛丽塔;lolita fashion|洛丽塔;sportswear|运动装;gym uniform|体操服;bodysuit|紧身衣;pajamas|睡衣;swimsuit|泳装;bikini|比基尼;one-piece swimsuit|连体泳衣;slingshot swimsuit|吊带式泳衣;race queen|赛车女郎"],
+  ["细节","long sleeves|长袖;short sleeves|短袖;sleeveless|无袖;off shoulder|露肩款;detached sleeves|分离袖;puffy sleeves|泡泡袖;wide sleeves|宽袖;sleeves rolled up|卷袖;plunging neckline|深V领;v-neck|V领;high collar|高领口;frills|荷叶边;lace|蕾丝;lace trim|蕾丝边;ribbon|缎带;tassel|流苏;bow|蝴蝶结;bowtie|领结;necktie|领带;buttons|纽扣;see-through|透视;torn clothes|破损衣物;wet clothes|湿衣;open jacket|敞开的夹克;open coat|敞开的大衣"],
+  ["鞋袜","thighhighs|过膝袜;white thighhighs|白色过膝袜;black thighhighs|黑色过膝袜;kneehighs|及膝袜;socks|短袜;pantyhose|连裤袜;black pantyhose|黑色连裤袜;garter straps|吊袜带;boots|靴子;knee boots|及膝靴;thigh boots|过膝靴;high heels|高跟鞋;sneakers|运动鞋;loafers|乐福鞋;mary janes|玛丽珍鞋;sandals|凉鞋"],
+  ["配饰","gloves|手套;fingerless gloves|露指手套;elbow gloves|长手套;hat|帽子;beret|贝雷帽;witch hat|女巫帽;baseball cap|棒球帽;sun hat|遮阳帽;hood|兜帽;hood up|戴上兜帽;scarf|围巾;glasses|眼镜;sunglasses|墨镜;eyepatch|眼罩;mask|面具;mouth mask|口罩;veil|面纱;earrings|耳环;ear piercing|耳钉;necklace|项链;pendant|吊坠;choker|颈圈;collar|项圈;bracelet|手镯;ring|戒指;brooch|胸针;wristwatch|手表;belt|腰带;bag|包;backpack|背包;headphones|耳机"]]},
+ {id:"pose",name:"姿势与动作",groups:[
+  ["全身姿势","standing|站;sitting|坐;kneeling|跪;squatting|蹲;lying|躺;on back|仰躺;on stomach|趴;on side|侧躺;leaning forward|前倾;leaning back|后仰;bent over|弯腰;against wall|靠墙;walking|走;running|跑;jumping|跳;floating|漂浮;falling|下落;dancing|跳舞;fighting stance|战斗姿态;stretching|伸懒腰;arched back|弓背;contrapposto|重心在一条腿;head tilt|歪头"],
+  ["坐姿与腿","crossed legs|翘腿;seiza|正坐;wariza|鸭子坐;indian style|盘腿;hugging own legs|抱膝;knees up|屈膝;on one knee|单膝跪;on chair|在椅子上;on bed|在床上;on couch|在沙发上;on floor|在地上;on vehicle|在车上"],
+  ["手臂","arms up|双臂举起;arm up|单臂举起;arms behind back|手背在身后;arms behind head|手抱头后;crossed arms|抱臂;outstretched arm|伸出手臂;outstretched hand|伸出手;reaching|伸手够;reaching towards viewer|向镜头伸手;hand up|举手;waving|挥手"],
+  ["手的位置与手势","hand on own hip|单手叉腰;hands on own hips|双手叉腰;hand on own chest|手放胸口;hand on own face|手扶脸;hand on own cheek|手托腮;hand in own hair|手插入头发;hand in pocket|单手插兜;hands in pockets|双手插兜;own hands together|双手合拢;own hands clasped|双手交握;clenched hand|握拳;pointing|指;pointing at viewer|指向镜头;v|剪刀手;thumbs up|点赞;salute|敬礼;finger to mouth|手指抵唇;covering own mouth|捂嘴;tucking hair|把头发别到耳后;adjusting eyewear|扶眼镜;peace sign|比耶"],
+  ["在做的事","eating|吃;drinking|喝;reading|看书;writing|写字;sleeping|睡觉;singing|唱歌;cooking|做饭;smoking|抽烟;playing instrument|演奏乐器;swimming|游泳;holding|拿着东西;holding sword|持剑;holding weapon|持武器;holding gun|持枪;holding umbrella|撑伞;holding book|拿书;holding cup|拿杯子;holding phone|拿手机;holding flower|拿花;playing guitar|弹吉他"]]},
+ {id:"duo",name:"双人互动",note:"两人之间有方向的动作，配合「语法」里的 source# target# mutual# 用更稳。先把「加到」切到对应的角色。",groups:[
+  ["牵手与拥抱","holding hands|牵手;interlocked fingers|十指相扣;locked arms|挽手臂;hug|拥抱;hug from behind|从背后抱;arm around waist|搂腰;arm around shoulder|搭肩;arm around neck|搂脖子;handshake|握手"],
+  ["亲密","kiss|接吻;kissing cheek|亲脸颊;kissing forehead|亲额头;forehead-to-forehead|额头相抵;cheek-to-cheek|脸贴脸;noses touching|鼻尖相碰;face-to-face|面对面;headpat|摸头;lap pillow|膝枕;sitting on lap|坐在腿上;leaning on person|靠在对方身上;kabedon|壁咚"],
+  ["手的触碰","hand on another's shoulder|手放对方肩上;hand on another's head|手放对方头上;hand on another's cheek|手抚对方脸颊;hand on another's waist|手放对方腰上;hand on another's chin|手托对方下巴"],
+  ["位置与其他","behind another|在对方身后;side-by-side|并排;back-to-back|背靠背;height difference|身高差;princess carry|公主抱;carrying|抱起;piggyback|背着;feeding|喂食"]]},
+ {id:"scene",name:"场景",groups:[
+  ["室内","indoors|室内;bedroom|卧室;living room|客厅;kitchen|厨房;bathroom|浴室;classroom|教室;library|图书馆;office|办公室;cafe|咖啡馆;restaurant|餐厅;bar (place)|酒吧;church|教堂;throne room|王座厅;hallway|走廊;stairs|楼梯"],
+  ["室内物件","window|窗;curtains|窗帘;bed|床;couch|沙发;chair|椅子;armchair|扶手椅;throne|王座;table|桌子;desk|书桌;bookshelf|书架;fireplace|壁炉;chandelier|吊灯;mirror|镜子;carpet|地毯;pillar|柱子;tile floor|瓷砖地;wooden floor|木地板;marble floor|大理石地面"],
+  ["城市与建筑","outdoors|室外;city|城市;cityscape|城市全景;street|街道;alley|小巷;rooftop|天台;bridge|桥;park|公园;train station|车站;train interior|车厢内;racing circuit|赛车场;shop|商店;building|建筑;skyscraper|摩天楼;ruins|废墟;castle|城堡;village|村庄;town|小镇;shrine|神社;temple|寺庙;torii|鸟居;east asian architecture|东亚建筑;gothic architecture|哥特建筑;city street|城市街道"],
+  ["世界观","fantasy|奇幻;science fiction|科幻;cyberpunk|赛博朋克;steampunk|蒸汽朋克;post-apocalypse|末世"],
+  ["自然","sky|天空;blue sky|蓝天;cloud|云;cloudy sky|多云;starry sky|星空;moon|月亮;full moon|满月;sun|太阳;mountain|山;forest|森林;tree|树;bamboo forest|竹林;cherry blossoms|樱花;flower field|花田;field|原野;grass|草地;garden|花园;lake|湖;river|河;ocean|海;beach|海滩;waterfall|瀑布;desert|沙漠;snow|雪地;cave|洞穴;underwater|水下;water|水"],
+  ["时间与天气","day|白天;night|夜晚;sunset|日落;sunrise|日出;twilight|黄昏;evening|傍晚;rain|雨;snowing|下雪;fog|雾;wind|风;lightning|闪电;spring (season)|春;summer|夏;autumn|秋;winter|冬;autumn leaves|红叶;falling petals|飘落花瓣;falling leaves|落叶"],
+  ["氛围","cozy|温馨;dreamy|梦幻;melancholy|忧郁;festival|热闹;mysterious|神秘;horror (theme)|恐怖"]]},
+ {id:"prop",name:"道具",groups:[
+  ["武器","sword|剑;katana|武士刀;gun|枪;staff|法杖;bow (weapon)|弓;shield|盾"],
+  ["日常物件","umbrella|伞;oil-paper umbrella|油纸伞;sake|清酒;sakazuki|酒碟;tokkuri|酒壶;book|书;cup|杯子;teacup|茶杯;wine glass|红酒杯;bottle|瓶子;candle|蜡烛;lantern|灯笼;phone|手机;folding fan|折扇;cigarette|香烟;chain|锁链;key|钥匙;clock|钟;balloon|气球;stuffed toy|毛绒玩具;food|食物;cake|蛋糕"],
+  ["乐器与交通","guitar|吉他;piano|钢琴;violin|小提琴;bicycle|自行车;motorcycle|摩托车;car|汽车;sports car|跑车"],
+  ["花与氛围元素","flower|花;rose|玫瑰;bouquet|花束;petals|花瓣;butterfly|蝴蝶;feathers|羽毛;bubble|泡泡;fire|火;smoke|烟;magic|魔法"]]},
+ {id:"neg",name:"负面词",note:"先把上面的「加到」切换成「不想要的内容」，再点这里的词。",groups:[
+  ["画质","lowres|低分辨率;worst quality|最差质量;bad quality|差质量;very displeasing|很难看;displeasing|难看;blurry|模糊;jpeg artifacts|压缩噪点;artistic error|作画错误;scan artifacts|扫描痕迹;film grain|胶片颗粒;chromatic aberration|色差;unfinished|未完成;cropped|被裁切;abstract|抽象变形;error|出错;dithering|抖动噪点;halftone|半调网点;screentone|网点纸"],
+  ["人体","bad anatomy|人体结构错;bad proportions|比例错;bad hands|手画坏;bad feet|脚画坏;extra digits|多手指;fewer digits|少手指;missing fingers|缺手指;extra arms|多手臂;extra legs|多条腿;mismatched pupils|瞳孔不一致;@_@|蚊香眼"],
+  ["多余的东西","text|文字;watermark|水印;logo|标志;signature|签名;artist name|画师名;username|用户名;speech bubble|对话框;border|边框"]]}
 ];
 
 /* ---------- state ---------- */
@@ -557,7 +644,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 /* ---------- tabs ---------- */
-const TITLES={gen:'生成',tags:'中文标签库',gal:'图库',guide:'教程',set:'设置'};
+const TITLES={gen:'生成',tags:'提示词词典',gal:'图库',guide:'教程',set:'设置'};
 function go(tab){
   $$('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+tab));
   $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
@@ -566,7 +653,7 @@ function go(tab){
   $('#go').textContent=busy?'生成中…':(tab==='tags'?'用这些标签生成':'生成');
   if(tab==='gal')renderGallery();
   if(tab==='tags')syncTags();
-  if(tab==='gen')syncForm();
+  if(tab==='gen'){renderChars();syncForm()}
   window.scrollTo(0,0);
   LS.set('nai_tab',tab);
 }
@@ -609,23 +696,54 @@ $('#clr').onclick=()=>{S.prompt='';save();syncForm()};
 $('#ex').onclick=()=>{const i=((LS.get('nai_ex',-1))+1)%EXAMPLES.length;LS.set('nai_ex',i);S.prompt=EXAMPLES[i];save();syncForm();toast('已填入示例 '+(i+1)+'/'+EXAMPLES.length)};
 
 /* ---------- tag library ---------- */
-const parts=()=>S.prompt.split(',').map(s=>s.trim()).filter(Boolean);
-function hasTag(en){const p=parts().map(s=>s.toLowerCase());return en.split(',').map(s=>s.trim().toLowerCase()).every(t=>p.includes(t))}
+/* 词典可以写进三个地方：主提示词、不想要的内容、某个角色 */
+let tagTarget='prompt';
+const tgtGet=()=>tagTarget==='prompt'?S.prompt:tagTarget==='neg'?S.neg:((S.chars[+tagTarget.slice(1)]||{}).p||'');
+function tgtSet(v){if(tagTarget==='prompt')S.prompt=v;else if(tagTarget==='neg')S.neg=v;else if(S.chars[+tagTarget.slice(1)])S.chars[+tagTarget.slice(1)].p=v;save()}
+const parts=()=>tgtGet().split(',').map(s=>s.trim()).filter(Boolean);
+function hasTag(en){return parts().some(s=>s.toLowerCase()===en.toLowerCase())}
 function toggleTag(en){
-  const want=en.split(',').map(s=>s.trim());
   let p=parts();
-  if(hasTag(en))p=p.filter(x=>!want.map(w=>w.toLowerCase()).includes(x.toLowerCase()));
-  else want.forEach(w=>{if(!p.map(x=>x.toLowerCase()).includes(w.toLowerCase()))p.push(w)});
-  S.prompt=p.join(', ');save();syncTags();
+  if(hasTag(en))p=p.filter(x=>x.toLowerCase()!==en.toLowerCase());else p.push(en);
+  tgtSet(p.join(', '));syncTags();
+}
+function buildTarget(){
+  if(/^c\d+$/.test(tagTarget)&&!S.chars[+tagTarget.slice(1)])tagTarget='prompt';
+  const o=[['prompt','主提示词'],['neg','不想要的内容']].concat(S.chars.map((c,i)=>['c'+i,'角色 '+(i+1)]));
+  if(S.chars.length<6)o.push(['new','＋ 新建一个角色']);
+  $('#tagtarget').innerHTML=o.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('');
+  $('#tagtarget').value=tagTarget;
 }
 function buildTags(){
-  $('#taglib').innerHTML=TAGS.map(([cat,list])=>'<div class="card"><label class="l"><b>'+cat+'</b></label><div class="chips">'+
-    list.map(t=>{const[zh,en]=t.split('|');return '<button class="chip" data-en="'+esc(en)+'">'+esc(zh)+'<small>'+esc(en)+'</small></button>'}).join('')+'</div></div>').join('');
+  $('#taglib').innerHTML=DICT.map(c=>'<div class="card" id="tc-'+c.id+'"><label class="l"><b>'+esc(c.name)+'</b></label>'+(c.note?'<p class="tnote">'+esc(c.note)+'</p>':'')+
+    c.groups.map(([g,s])=>'<div class="tgrp"><h4>'+esc(g)+'</h4><div class="chips">'+
+      s.split(';').map(t=>{const i=t.lastIndexOf('|'),en=t.slice(0,i),zh=t.slice(i+1);return '<button class="chip" data-en="'+esc(en)+'" data-k="'+esc((en+' '+zh).toLowerCase())+'">'+esc(zh)+'<small>'+esc(en)+'</small></button>'}).join('')+'</div></div>').join('')+'</div>').join('');
+  $('#tagnav').innerHTML=DICT.map(c=>'<button data-c="'+c.id+'">'+esc(c.name)+'</button>').join('');
   $('#taglib').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c)toggleTag(c.dataset.en)});
+  $('#tagnav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('#tc-'+b.dataset.c).scrollIntoView({block:'start'})});
+  $('#tagq').addEventListener('input',filterTags);
+  $('#tagtarget').addEventListener('change',e=>{
+    if(e.target.value==='new'){S.chars.push({p:'girl',uc:''});save();tagTarget='c'+(S.chars.length-1);toast('已新建角色 '+S.chars.length)}
+    else tagTarget=e.target.value;
+    syncTags();
+  });
+  filterTags();
+}
+function filterTags(){
+  const k=$('#tagq').value.trim().toLowerCase();let n=0,all=0;
+  $$('#taglib .card').forEach(card=>{let cn=0;
+    card.querySelectorAll('.tgrp').forEach(g=>{let gn=0;
+      g.querySelectorAll('.chip').forEach(c=>{all++;const hit=!k||c.dataset.k.includes(k);c.style.display=hit?'':'none';if(hit)gn++});
+      g.style.display=gn?'':'none';cn+=gn});
+    card.style.display=cn?'':'none';n+=cn});
+  $('#tagempty').style.display=n?'none':'';
+  $('#tagcount').textContent=(k?'找到 '+n+' / '+all+' 条':'共 '+all+' 条')+'。点一下加入，再点一下移除。';
 }
 function syncTags(){
-  $$('#taglib .chip').forEach(c=>c.classList.toggle('on',hasTag(c.dataset.en)));
-  $('#tagprev').textContent=S.prompt||'（空）';
+  buildTarget();
+  const p=parts().map(s=>s.toLowerCase());
+  $$('#taglib .chip').forEach(c=>c.classList.toggle('on',p.includes(c.dataset.en.toLowerCase())));
+  $('#tagprev').textContent=tgtGet()||'（空）';
 }
 
 /* ---------- zip / image helpers ---------- */
